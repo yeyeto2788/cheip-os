@@ -18,8 +18,14 @@ deviceinfo_screen_height="1280"
 deviceinfo_generate_bootimg="true"
 deviceinfo_append_dtb="true"
 deviceinfo_dtb="omap4-samsung-maguro"
+# OMAP4460 DRAM starts at 0x80000000; the stock boot.img loads the kernel
+# at 0x80008000, the ramdisk at 0x81000000 and the tags at 0x80000100.
+deviceinfo_flash_offset_base="0x80000000"
 deviceinfo_flash_offset_kernel="0x00008000"
-deviceinfo_flash_offset_ramdisk="0x01000000"
+# The mainline kernel is ~26 MB decompressed (kernel ends near
+# 0x818EEC58), so the stock 0x81000000 ramdisk address would be
+# overwritten during decompression.  Keep it at 0x82000000.
+deviceinfo_flash_offset_ramdisk="0x02000000"
 deviceinfo_flash_offset_second="0x00f00000"
 deviceinfo_flash_offset_tags="0x00000100"
 deviceinfo_flash_pagesize="2048"

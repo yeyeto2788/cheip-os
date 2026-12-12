@@ -78,23 +78,23 @@ new file mode 100644
 +		#address-cells = <1>;
 +		#size-cells = <1>;
 +		ranges;
++	};
 +
-+		framebuffer@bea70000 {
-+			compatible = "simple-framebuffer";
-+			reg = <0xbea70000 (720 * 1280 * 4)>;
-+			width = <720>;
-+			height = <1280>;
-+			stride = <(720 * 4)>;
-+			format = "a8r8g8b8";
++	framebuffer@bea70000 {
++		compatible = "simple-framebuffer";
++		reg = <0xbea70000 (720 * 1280 * 4)>;
++		width = <720>;
++		height = <1280>;
++		stride = <(720 * 4)>;
++		format = "a8r8g8b8";
 +
-+			/*
-+			 * Panel rails.  LK already turned them on; the
-+			 * simplefb driver has no real panel driver to manage
-+			 * them, so they are marked always-on below.
-+			 */
-+			vdd3-supply = <&vaux3>;
-+			vci-supply = <&vusim>;
-+		};
++		/*
++		 * Panel rails.  LK already turned them on; the
++		 * simplefb driver has no real panel driver to manage
++		 * them, so they are marked always-on below.
++		 */
++		vdd3-supply = <&vaux3>;
++		vci-supply = <&vusim>;
 +	};
 +
 +	gpio-keys {

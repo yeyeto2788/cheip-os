@@ -15,3 +15,8 @@ CONFIG_USB_CONFIGFS_NCM=y
 CONFIG_USB_CONFIGFS_RNDIS=y
 CONFIG_USB_F_NCM=y
 CONFIG_USB_F_RNDIS=y
+
+# The Galaxy Nexus LK starts the zImage at the factory entry layout.  With
+# CONFIG_EFI_STUB the decompressor is moved to 0x1000 and the phone stays at
+# the Google logo; the factory and TWRP kernels have no EFI stub.
+# CONFIG_EFI_STUB is not set

@@ -55,10 +55,22 @@ for f in "$HERE"/kernel/*.patch; do
 	n=$((n + 1))
 done
 
-# Kernel config additions: replace the option line, then append.
+# Kernel config additions: replace the option line, then append.  Both
+# CONFIG_FOO=y lines and "# CONFIG_FOO is not set" lines are supported.
 while IFS= read -r line; do
-	case "$line" in CONFIG_*=*) ;; *) continue ;; esac
-	opt=${line%%=*}
+	case "$line" in
+	CONFIG_*=*)
+		opt=${line%%=*}
+		;;
+	"# CONFIG_"*" is not set")
+		opt=${line#\# }
+		opt=${opt% is not set}
+		;;
+	*)
+		continue
+		;;
+	esac
+	[ -n "$opt" ] || continue
 	sed -i "/^$opt=/d; /^# $opt is not set/d" "$CONFIG"
 	echo "$line" >> "$CONFIG"
 done < "$HERE/kernel/config-additions"
