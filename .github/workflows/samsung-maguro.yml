@@ -95,6 +95,9 @@ jobs:
           yes "" | pmbootstrap init || true
           pmbootstrap config user cheip
           pmbootstrap config hostname cheip-os
+          # The init defaults may create a systemd-edge chroot; the Cheip
+          # UI/device use OpenRC (edge).  Let pmbootstrap recreate it.
+          pmbootstrap config auto_zap_misconfigured_chroots yes
           echo "WORK=$(pmbootstrap config work)" >> "$GITHUB_ENV"
           echo "APORTS=$(pmbootstrap config aports)" >> "$GITHUB_ENV"
 

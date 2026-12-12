@@ -63,9 +63,10 @@ while IFS= read -r line; do
 	echo "$line" >> "$CONFIG"
 done < "$HERE/kernel/config-additions"
 
+$PMB config auto_zap_misconfigured_chroots yes
+$PMB config device samsung-maguro
 $PMB checksum linux-postmarketos-omap device-samsung-maguro cheip-device-samsung-maguro 2>/dev/null ||
 	$PMB checksum linux-postmarketos-omap device-samsung-maguro
-$PMB config device samsung-maguro
 
 if [ -d "$APORTS/cheip/postmarketos-ui-cheip" ]; then
 	$PMB config ui cheip
