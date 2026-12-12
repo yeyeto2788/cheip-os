@@ -46,9 +46,11 @@ jobs:
           targets: armv7-unknown-linux-musleabihf
       - uses: Swatinem/rust-cache@v2
         with:
+          # armv7-a9: the old armv7-skia cache holds Cortex-A7 objects
+          # (vfma/udiv) that crash on the Galaxy Nexus's Cortex-A9.
           prefix-key: v2-u2404
           workspaces: shell
-          shared-key: armv7-skia
+          shared-key: armv7-a9-skia
       - name: Build
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
