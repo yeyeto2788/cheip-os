@@ -72,6 +72,10 @@ $PMB config device samsung-maguro
 $PMB checksum linux-postmarketos-omap device-samsung-maguro cheip-device-samsung-maguro 2>/dev/null ||
 	$PMB checksum linux-postmarketos-omap device-samsung-maguro
 
+# Build the patched kernel explicitly: otherwise pmbootstrap installs the
+# upstream binary package, which has no omap4-samsung-maguro DTB.
+$PMB -y build --force --arch armv7 linux-postmarketos-omap
+
 if [ -d "$APORTS/cheip/postmarketos-ui-cheip" ]; then
 	$PMB config ui cheip
 	$PMB build --arch armv7 cheip-shell postmarketos-ui-cheip cheip-device-samsung-maguro
