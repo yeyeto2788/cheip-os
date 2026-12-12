@@ -17,19 +17,23 @@ device fixes needed for the first boot.
 
 `linux-postmarketos-omap` (mainline 7.1.x) plus:
 
-- `kernel/0001-ARM-dts-omap4-add-Samsung-Galaxy-Nexus-maguro.patch`:
+- `kernel/0012-ARM-dts-omap4-add-Samsung-Galaxy-Nexus-maguro.patch`:
   the device tree. It keeps the `simple-framebuffer` that LK leaves at
   `0xbea70000` and disables the DSS target module so Linux does not
   reset the display. Boot with `clk_ignore_unused pd_ignore_unused`
   (already in `deviceinfo`).
-- `kernel/0002-Input-mms114-add-MMS144-support.patch`: extends the
+- `kernel/0013-Input-mms114-add-MMS144-support.patch`: extends the
   mainline `mms114` driver with the MMS144 (6-byte events, reset shared
   with the IRQ, register-0 wake).
 - `kernel/config-additions`: simpledrm, MAX17040/GPIO charger, sensors,
   pstore/ramoops, USB configfs.
 
 The boot partition is **8 MiB**, so `boot.img` (kernel + DTB + initramfs)
-must fit. The rootfs goes to `userdata`, like other fastboot ports.
+must fit. `deviceinfo` sets `deviceinfo_create_initfs_extra="true"`:
+`boot.img` carries only the minimal initramfs, and the extra one (udev,
+fsck tools, on-screen keyboard, splash) lives in the `pmOS_boot`
+partition inside `userdata`, where the first-stage init extracts it.
+The rootfs itself goes to `userdata`, like other fastboot ports.
 
 ## Display
 

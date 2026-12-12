@@ -24,6 +24,13 @@ deviceinfo_flash_offset_second="0x00f00000"
 deviceinfo_flash_offset_tags="0x00000100"
 deviceinfo_flash_pagesize="2048"
 
+# The Android boot partition is only 8 MiB.  Keep the main initramfs
+# minimal (busybox and the modules needed to find the rootfs) and leave
+# udev, fsck tools, the on-screen keyboard and the splash in a separate
+# initramfs-extra under the pmOS_boot partition inside userdata.
+deviceinfo_create_initfs_extra="true"
+deviceinfo_initfs_compression="zstd:best"
+
 # LK hands over an initialized display.  Keep the DSS clocks and power
 # domains on so the simple-framebuffer keeps scanning out.
 deviceinfo_kernel_cmdline="console=tty0 loglevel=8 ignore_loglevel clk_ignore_unused pd_ignore_unused"
