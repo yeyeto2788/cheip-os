@@ -126,6 +126,24 @@ jobs:
           sh scripts/pmaports-cheip.sh "$APORTS"
           sh devices/samsung-maguro/build.sh
 
+      - name: DTB debug
+        if: failure()
+        run: |
+          {
+            echo "--- kernel apk DTBs ---"
+            KAPK=$(ls "$WORK"/packages/edge/armv7/linux-postmarketos-omap-*.apk 2>/dev/null | head -1)
+            echo "$KAPK"
+            [ -n "$KAPK" ] && tar -tzf "$KAPK" | grep -i dtb | head -60
+            echo "--- rootfs DTBs ---"
+            find "$WORK"/chroot_rootfs_samsung-maguro -path '*dtbs*' -name '*.dtb' 2>/dev/null | head -60
+          } > dtb-debug.txt
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: dtb-debug
+          path: dtb-debug.txt
+          if-no-files-found: warn
+
       - name: Check the boot partition
         run: |
           SZ=$(stat -c%s out/boot.img)
@@ -142,12 +160,14 @@ jobs:
           sha256sum out/boot.img out/samsung-maguro.img.xz > out/SHA256SUMS
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: samsung-maguro-images
           path: |
             out/boot.img
             out/samsung-maguro.img.xz
             out/SHA256SUMS
+          if-no-files-found: warn
           retention-days: 7
 
       - name: pmbootstrap log

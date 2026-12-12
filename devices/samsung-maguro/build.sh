@@ -63,6 +63,10 @@ while IFS= read -r line; do
 	echo "$line" >> "$CONFIG"
 done < "$HERE/kernel/config-additions"
 
+# The kernel installs the DTBs under ti/omap; the OMAP deviceinfos
+# (n900, espresso) use flat names.  Copy nested DTBs to the root too.
+sed -i '/^package() {/,/^}/ s|^}$|\tfind "$pkgdir"/boot/dtbs -mindepth 2 -name "*.dtb" -exec cp {} "$pkgdir"/boot/dtbs/ \\;\n}|' "$K/APKBUILD"
+
 $PMB config auto_zap_misconfigured_chroots yes
 $PMB config device samsung-maguro
 $PMB checksum linux-postmarketos-omap device-samsung-maguro cheip-device-samsung-maguro 2>/dev/null ||
