@@ -45,8 +45,8 @@ if [ -f "$HERE/APKBUILD" ]; then
 	cp -r "$HERE/files/." "$APORTS/cheip/cheip-device-samsung-maguro/"
 fi
 
-# Kernel patches, numbered after the package's own 0001-0009.
-n=10
+# Kernel patches, numbered after the package's own 0001-0011.
+n=12
 for f in "$HERE"/kernel/*.patch; do
 	p=$(printf '%04d-%s' "$n" "$(basename "$f" | cut -d- -f2-)")
 	cp "$f" "$K/$p"
