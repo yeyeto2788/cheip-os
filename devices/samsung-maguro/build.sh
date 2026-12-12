@@ -30,7 +30,10 @@ CONFIG="$K/config-postmarketos-omap.armv7"
 [ -f "$CONFIG" ] || { echo "missing $CONFIG" >&2; exit 1; }
 
 # The pmaports device package (mainline kernel, not the downstream one).
-rm -rf "$APORTS/device/testing/device-samsung-maguro"
+# pmaports may keep the downstream device-samsung-maguro in more than one
+# subfolder (testing/community); remove every copy so pmbootstrap sees one.
+find "$APORTS/device" -maxdepth 2 -type d -name device-samsung-maguro \
+	-exec rm -rf {} +
 cp -r "$HERE/device-samsung-maguro" "$APORTS/device/testing/"
 
 # The Cheip device package (root APKBUILD + files/, as the release
