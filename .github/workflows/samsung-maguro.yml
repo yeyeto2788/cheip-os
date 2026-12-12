@@ -1,0 +1,156 @@
+# Samsung Galaxy Nexus (GT-I9250, samsung-maguro, armv7)
+#
+# Builds the whole image in the cloud: the armv7 Cheip shell, the OMAP
+# kernel with this port's patches, the device package and the pmbootstrap
+# rootfs.  Nothing is built on the maintainer's computer.
+#
+# Use this file in a fork: Actions > Samsung Galaxy Nexus > Run workflow.
+# The upstream pull request carries only devices/samsung-maguro/ (and
+# site/devices.json); this workflow is for the fork's CI.
+name: Samsung Galaxy Nexus (armv7)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "devices/samsung-maguro/**"
+      - ".github/workflows/samsung-maguro.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: samsung-maguro-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CHEIP_ARCH: armv7
+  # first password of the image, like the Lumia and the port images
+  PMOS_PASSWORD: "147147"
+
+jobs:
+  shell:
+    # Cross-compiled armv7 shell with Skia, like release.yml's Lumia job.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: |
+          VER="$(tr -d ' \n' < RELEASE)"
+          sed -i "0,/^version = .*/s//version = \"$VER\"/" shell/Cargo.toml
+      - name: Alpine edge armv7 sysroot
+        run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-musleabihf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v2-u2404
+          workspaces: shell
+          shared-key: armv7-skia
+      - name: Build
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: sh scripts/cross-shell.sh sysroot cheip-shell-armv7 strip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-armv7
+          path: cheip-shell-armv7
+          retention-days: 3
+
+  image:
+    needs: shell
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shell-armv7
+          path: prebuilt/
+
+      - name: Version and the shell in the source
+        run: |
+          VER="$(tr -d ' \n' < RELEASE)"
+          sed -i "0,/^version = .*/s//version = \"$VER\"/" shell/Cargo.toml
+          sed -i "s/^pkgver=.*/pkgver=$VER/" packaging/cheip-shell/APKBUILD \
+            packaging/postmarketos-ui-cheip/APKBUILD
+          chmod 755 prebuilt/cheip-shell-armv7
+          git add -f prebuilt/cheip-shell-armv7
+          git -c user.name=ci -c user.email=ci@cheipstudio.org \
+            commit -qam "release $VER"
+
+      - name: pmbootstrap
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git openssl python3 kpartx xz-utils
+          git clone --depth 1 https://gitlab.postmarketos.org/postMarketOS/pmbootstrap.git "$HOME/pmbootstrap"
+          mkdir -p "$HOME/.local/bin"
+          ln -s "$HOME/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          sudo modprobe loop || true
+          yes "" | pmbootstrap init || true
+          pmbootstrap config user cheip
+          pmbootstrap config hostname cheip-os
+          echo "WORK=$(pmbootstrap config work)" >> "$GITHUB_ENV"
+          echo "APORTS=$(pmbootstrap config aports)" >> "$GITHUB_ENV"
+
+      - name: Signing key
+        env:
+          CHEIP_APK_KEY: ${{ secrets.CHEIP_APK_KEY }}
+        run: |
+          mkdir -p "$WORK/config_abuild" "$WORK/config_apk_keys"
+          if [ -z "$CHEIP_APK_KEY" ]; then
+            echo "::warning::CHEIP_APK_KEY missing: throwaway key"
+            openssl genrsa -out /tmp/tmp.rsa 2048
+            openssl rsa -in /tmp/tmp.rsa -pubout -out keys/cheip-os.rsa.pub
+            CHEIP_APK_KEY="$(cat /tmp/tmp.rsa)"
+          fi
+          printf '%s\n' "$CHEIP_APK_KEY" > "$WORK/config_abuild/cheip-os.rsa"
+          cp keys/cheip-os.rsa.pub "$WORK/config_abuild/cheip-os.rsa.pub"
+          cp keys/cheip-os.rsa.pub "$WORK/config_apk_keys/cheip-os.rsa.pub"
+          echo 'PACKAGER_PRIVKEY="/home/pmos/.abuild/cheip-os.rsa"' > "$WORK/config_abuild/abuild.conf"
+          chmod 600 "$WORK/config_abuild/cheip-os.rsa"
+          sudo chown -R 12345:12345 "$WORK/config_abuild"
+
+      - name: Cheip packages and image
+        env:
+          CHEIP_OUT: ${{ github.workspace }}/out
+        run: |
+          sh scripts/pmaports-cheip.sh "$APORTS"
+          sh devices/samsung-maguro/build.sh
+
+      - name: Check the boot partition
+        run: |
+          SZ=$(stat -c%s out/boot.img)
+          echo "boot.img: $SZ bytes (limit 8388608)"
+          [ "$SZ" -le 8388608 ] || {
+            echo "::error::boot.img does not fit the 8 MiB boot partition"
+            exit 1
+          }
+
+      - name: Package the rootfs
+        run: |
+          xz -T0 -6 -c out/samsung-maguro.img > out/samsung-maguro.img.xz
+          rm out/samsung-maguro.img
+          sha256sum out/boot.img out/samsung-maguro.img.xz > out/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samsung-maguro-images
+          path: |
+            out/boot.img
+            out/samsung-maguro.img.xz
+            out/SHA256SUMS
+          retention-days: 7
+
+      - name: pmbootstrap log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pmbootstrap-log
+          path: ${{ env.WORK }}/log.txt
+          if-no-files-found: warn

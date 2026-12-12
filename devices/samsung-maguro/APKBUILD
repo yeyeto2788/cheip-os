@@ -1,0 +1,27 @@
+# Device fixes for Cheip OS on the Samsung Galaxy Nexus (GT-I9250, maguro)
+pkgname=cheip-device-samsung-maguro
+pkgver=0.1
+pkgrel=0
+pkgdesc="Cheip OS: Galaxy Nexus (samsung-maguro) device fixes"
+url="https://github.com/cheipstudio-cmyk/cheip-os"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="cheip-shell firmware-samsung-maguro"
+options="!check"
+source="shell.env"
+
+package() {
+	install -Dm644 "$srcdir"/shell.env "$pkgdir"/var/lib/cheip/shell.env
+
+	# firmware-samsung-maguro installs the vendor NVRAM as bcmdhd.cal.
+	# brcmfmac asks for a BRCM-named text file; expose the same data.
+	mkdir -p "$pkgdir"/lib/firmware/brcm
+	ln -s /lib/firmware/postmarketos/bcmdhd/bcm4330/bcmdhd.cal \
+		"$pkgdir"/lib/firmware/brcm/brcmfmac4330-sdio.txt
+	ln -s /lib/firmware/postmarketos/bcmdhd/bcm4330/bcmdhd.cal \
+		"$pkgdir"/lib/firmware/brcm/brcmfmac4330-sdio.ti,tuna.txt
+}
+
+sha512sums="
+7cdf22eee57fe68eb92746063481d64b464d3c70e30ce2dcd5850491f5a467fef546ef50068d52d5a28e8bfbae5bc2241ff35e8f750a397850b8193ae51eda9e  shell.env
+"

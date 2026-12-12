@@ -1,0 +1,168 @@
+From: Cheip OS port <noreply@cheipstudio.org>
+Subject: [PATCH] Input: mms114: add Melfas MMS144 support
+
+The Samsung Galaxy Nexus (maguro) uses a Melfas MMS144 touchscreen.
+It shares the MMS114 register map and the 6-byte event format already
+supported by the MMS136, but it needs:
+
+  - the 6-byte event size for TYPE_MMS144,
+  - a reset GPIO that shares the IRQ line: assert it after power-on and
+    release it as an input before using the interrupt,
+  - the vendor wake write to register 0,
+  - every event treated as a touchscreen event (the type bits are not
+    used on this part).
+
+The optional reset GPIO keeps the existing MMS114/136/152 behaviour
+unchanged for boards that do not describe it.
+diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms114.c
+index af46208..14eb519 100644
+--- a/drivers/input/touchscreen/mms114.c
++++ b/drivers/input/touchscreen/mms114.c
+@@ -7,6 +7,7 @@
+ #include <linux/module.h>
+ #include <linux/delay.h>
+ #include <linux/of.h>
++#include <linux/gpio/consumer.h>
+ #include <linux/i2c.h>
+ #include <linux/input/mt.h>
+ #include <linux/input/touchscreen.h>
+@@ -56,6 +57,7 @@ enum mms_type {
+ 	TYPE_MMS114	= 114,
+ 	TYPE_MMS134S	= 134,
+ 	TYPE_MMS136	= 136,
++	TYPE_MMS144	= 144,
+ 	TYPE_MMS152	= 152,
+ 	TYPE_MMS345L	= 345,
+ };
+@@ -65,6 +67,7 @@ struct mms114_data {
+ 	struct input_dev	*input_dev;
+ 	struct regulator	*core_reg;
+ 	struct regulator	*io_reg;
++	struct gpio_desc	*reset_gpio;
+ 	struct touchscreen_properties props;
+ 	enum mms_type		type;
+ 	unsigned int		contact_threshold;
+@@ -226,8 +229,9 @@ static irqreturn_t mms114_interrupt(int irq, void *dev_id)
+ 	if (packet_size <= 0)
+ 		goto out;
+ 
+-	/* MMS136 has slightly different event size */
+-	if (data->type == TYPE_MMS134S || data->type == TYPE_MMS136)
++	/* MMS136/MMS144 use the 6-byte event format */
++	if (data->type == TYPE_MMS134S || data->type == TYPE_MMS136 ||
++	    data->type == TYPE_MMS144)
+ 		touch_size = packet_size / MMS136_EVENT_SIZE;
+ 	else
+ 		touch_size = packet_size / MMS114_EVENT_SIZE;
+@@ -238,6 +242,12 @@ static irqreturn_t mms114_interrupt(int irq, void *dev_id)
+ 		goto out;
+ 
+ 	for (index = 0; index < touch_size; index++) {
++		/* MMS144 does not use the type bits; every event is touch. */
++		if (data->type == TYPE_MMS144) {
++			mms114_process_mt(data, touch + index);
++			continue;
++		}
++
+ 		switch (touch[index].type) {
+ 		case MMS114_TYPE_TOUCHSCREEN:
+ 			mms114_process_mt(data, touch + index);
+@@ -319,6 +329,15 @@ static int mms114_get_version(struct mms114_data *data)
+ 		dev_info(dev, "TSP Rev: 0x%x, HW Rev: 0x%x, Firmware Ver: 0x%x\n",
+ 			 buf[0], buf[1], buf[3]);
+ 		break;
++
++	case TYPE_MMS144:
++		error = __mms114_read_reg(data, MMS114_TSP_REV, 4, buf);
++		if (error)
++			return error;
++
++		dev_info(dev, "TSP Rev: 0x%x, HW Rev: 0x%x, Compat: 0x%x, FW Ver: 0x%x\n",
++			 buf[0], buf[1], buf[2], buf[3]);
++		break;
+ 	}
+ 
+ 	return 0;
+@@ -396,6 +415,26 @@ static int mms114_start(struct mms114_data *data)
+ 
+ 	msleep(MMS114_POWERON_DELAY);
+ 
++	/*
++	 * On the Galaxy Nexus the MMS144 reset line shares the IRQ pin.
++	 * Assert it after power-on, then release it as an input so the
++	 * interrupt can be used.
++	 */
++	if (data->reset_gpio) {
++		gpiod_set_value_cansleep(data->reset_gpio, 1);
++		msleep(30);
++		gpiod_set_value_cansleep(data->reset_gpio, 0);
++		msleep(30);
++		gpiod_direction_input(data->reset_gpio);
++		msleep(30);
++	}
++
++	/* MMS144: wake the controller as the vendor driver does. */
++	if (data->type == TYPE_MMS144) {
++		i2c_smbus_write_byte_data(client, 0, 0);
++		usleep_range(3000, 5000);
++	}
++
+ 	error = mms114_setup_regs(data);
+ 	if (error < 0) {
+ 		regulator_disable(data->io_reg);
+@@ -604,6 +643,14 @@ static int mms114_probe(struct i2c_client *client)
+ 		return error;
+ 	}
+ 
++	data->reset_gpio = devm_gpiod_get_optional(&client->dev, "reset",
++						   GPIOD_OUT_HIGH);
++	if (IS_ERR(data->reset_gpio)) {
++		error = PTR_ERR(data->reset_gpio);
++		dev_err(&client->dev, "Unable to get reset GPIO (%d)\n", error);
++		return error;
++	}
++
+ 	error = devm_request_threaded_irq(&client->dev, client->irq,
+ 					  NULL, mms114_interrupt,
+ 					  IRQF_ONESHOT | IRQF_NO_AUTOEN,
+@@ -668,6 +715,7 @@ static DEFINE_SIMPLE_DEV_PM_OPS(mms114_pm_ops, mms114_suspend, mms114_resume);
+ 
+ static const struct i2c_device_id mms114_id[] = {
+ 	{ "mms114" },
++	{ "mms144" },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(i2c, mms114_id);
+@@ -683,6 +731,9 @@ static const struct of_device_id mms114_dt_match[] = {
+ 	}, {
+ 		.compatible = "melfas,mms136",
+ 		.data = (void *)TYPE_MMS136,
++	}, {
++		.compatible = "melfas,mms144",
++		.data = (void *)TYPE_MMS144,
+ 	}, {
+ 		.compatible = "melfas,mms152",
+ 		.data = (void *)TYPE_MMS152,
+diff --git a/Documentation/devicetree/bindings/input/touchscreen/melfas,mms114.yaml b/Documentation/devicetree/bindings/input/touchscreen/melfas,mms114.yaml
+index a8a93f7..8e16952 100644
+--- a/Documentation/devicetree/bindings/input/touchscreen/melfas,mms114.yaml
++++ b/Documentation/devicetree/bindings/input/touchscreen/melfas,mms114.yaml
+@@ -22,6 +22,7 @@ properties:
+           - melfas,mms114
+           - melfas,mms134s
+           - melfas,mms136
++          - melfas,mms144
+           - melfas,mms152
+           - melfas,mms345l
+       - items:
+@@ -40,6 +41,10 @@ properties:
+   interrupts:
+     maxItems: 1
+ 
++  reset-gpios:
++    maxItems: 1
++    description: Reset line, shared with the IRQ pin on some boards
++
+   avdd-supply:
+     description: Analog power supply regulator on AVDD pin
+ 
