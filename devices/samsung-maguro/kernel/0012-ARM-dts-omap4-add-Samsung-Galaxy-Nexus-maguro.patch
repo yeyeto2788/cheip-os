@@ -11,7 +11,7 @@ diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/
 new file mode 100644
 --- /dev/null
 +++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
-@@ -0,0 +1,527 @@
+@@ -0,0 +1,534 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Samsung Galaxy Nexus (GT-I9250, maguro) - mainline device tree
@@ -126,7 +126,8 @@ new file mode 100644
 +		regulator-name = "touch_vdd";
 +		regulator-min-microvolt = <2800000>;
 +		regulator-max-microvolt = <2800000>;
-+		enable-gpios = <&gpio1 19 GPIO_ACTIVE_HIGH>;
++		gpio = <&gpio1 19 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
 +		startup-delay-us = <30000>;
 +		pinctrl-names = "default";
 +		pinctrl-0 = <&touch_en_pins>;
@@ -289,15 +290,15 @@ new file mode 100644
 +
 +	/*
 +	 * Vendor MMS144 touchscreen at 0x48.  GPIO 46 is both the IRQ and
-+	 * the power-on reset line; the mms114 patch in forward-port/drivers
-+	 * adds the MMS144 descriptor and reset support.
++	 * the power-on reset line.  Do not add reset-gpios here: start()
++	 * pulses the line as an output before requesting the interrupt,
++	 * and the GPIO layer refuses to drive a line already used as IRQ.
 +	 */
 +	touchscreen@48 {
 +		compatible = "melfas,mms144";
 +		reg = <0x48>;
 +		interrupt-parent = <&gpio2>;
 +		interrupts = <14 IRQ_TYPE_LEVEL_LOW>;
-+		reset-gpios = <&gpio2 14 GPIO_ACTIVE_LOW>;
 +		avdd-supply = <&touch_vdd>;
 +		vdd-supply = <&touch_vdd>;
 +		touchscreen-size-x = <720>;
@@ -539,6 +540,12 @@ new file mode 100644
 +		line-name = "chg_cur_adj";
 +	};
 +};
++
++/* The L3 AES/DES/SHA hwmods hang during postcore clock init on tuna. */
++&aes1_target { status = "disabled"; };
++&aes2_target { status = "disabled"; };
++&sham_target { status = "disabled"; };
++&des_target { status = "disabled"; };
 diff --git a/arch/arm/boot/dts/ti/omap/Makefile b/arch/arm/boot/dts/ti/omap/Makefile
 index 3a4d920..33e456f 100644
 --- a/arch/arm/boot/dts/ti/omap/Makefile

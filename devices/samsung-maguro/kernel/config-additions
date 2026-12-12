@@ -27,3 +27,6 @@ CONFIG_USB_F_RNDIS=y
 # the boot partition is only 8 MiB.
 # CONFIG_DEBUG_INFO_BTF is not set
 # CONFIG_DEBUG_INFO_BTF_MODULES is not set
+# The OMAP4 cpuidle driver (omap4_idle_init) hangs during late init on
+# tuna; without it the CPUs still reach WFI.
+# CONFIG_CPU_IDLE is not set
