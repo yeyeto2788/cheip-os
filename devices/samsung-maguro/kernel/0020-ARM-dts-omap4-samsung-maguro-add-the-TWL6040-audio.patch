@@ -1,0 +1,88 @@
+From f45a66411040c508185cbd1da217527798e8ee2b Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 23:01:02 +0100
+Subject: [PATCH] Port: add the TWL6040 audio codec and the McPDM sound card
+
+---
+ .../boot/dts/ti/omap/omap4-samsung-maguro.dts | 47 +++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 5f5c3c7..8e984a6 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -164,6 +164,25 @@
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&charger_pins>;
+ 	};
++
++	/* TWL6040 audio codec over McPDM, the OMAP4 reference setup. */
++	sound {
++		compatible = "ti,abe-twl6040";
++		ti,model = "Galaxy Nexus";
++
++		ti,mclk-freq = <38400000>;
++
++		ti,mcpdm = <&mcpdm>;
++		ti,twl6040 = <&twl6040>;
++
++		ti,audio-routing =
++			"Headset Stereophone", "HSOL",
++			"Headset Stereophone", "HSOR",
++			"Ext Spk", "HFL",
++			"Ext Spk", "HFR",
++			"HSMIC", "Headset Mic",
++			"Headset Mic", "Headset Mic Bias";
++	};
+ };
+ 
+ &omap4_pmx_core {
+@@ -277,6 +296,14 @@
+ 			OMAP4_IOPAD(0x92, PIN_OUTPUT | MUX_MODE3)	/* gpmc_ncs5.gpio_102 */
+ 		>;
+ 	};
++
++	/* TWL6040: AUD_PWRON = GPIO 127 (hdq_sio), IRQ = SYS_NIRQ2. */
++	twl6040_pins: twl6040-pins {
++		pinctrl-single,pins = <
++			OMAP4_IOPAD(0x120, PIN_OUTPUT | MUX_MODE3)	/* hdq_sio.gpio_127 */
++			OMAP4_IOPAD(0x1a0, PIN_INPUT_PULLUP | MUX_MODE0)	/* sys_nirq2 */
++		>;
++	};
+ };
+ 
+ &omap4_pmx_wkup {
+@@ -297,6 +324,23 @@
+ 	twl: twl@48 {
+ 		reg = <0x48>;
+ 		interrupts = <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>;		/* IRQ_SYS_1N cascaded to gic */
++		#clock-cells = <1>;
++	};
++
++	twl6040: twl@4b {
++		compatible = "ti,twl6040";
++		#clock-cells = <0>;
++		reg = <0x4b>;
++
++		pinctrl-names = "default";
++		pinctrl-0 = <&twl6040_pins>;
++
++		interrupts = <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;	/* IRQ_SYS_2N cascaded to gic */
++		ti,audpwron-gpio = <&gpio4 31 GPIO_ACTIVE_HIGH>;	/* AUD_PWRON, GPIO 127 */
++
++		vio-supply = <&v1v8>;
++		v2v1-supply = <&v2v1>;
++		enable-active-high;
+ 	};
+ };
+ 
+@@ -593,3 +637,6 @@
+ &aes2_target { status = "disabled"; };
+ &sham_target { status = "disabled"; };
+ &des_target { status = "disabled"; };
++
++/* McPDM pins and the TWL6040 PDM clock for the audio card. */
++#include "omap4-mcpdm.dtsi"
+-- 
+2.43.0
+
