@@ -8,10 +8,18 @@ arch="noarch"
 license="GPL-3.0-or-later"
 depends="cheip-shell firmware-samsung-maguro"
 options="!check"
-source="shell.env"
+source="shell.env brcmfmac4330-sdio.bin bcm4330.hcd"
 
 package() {
 	install -Dm644 "$srcdir"/shell.env "$pkgdir"/var/lib/cheip/shell.env
+
+	# BCM4330 firmware for the mainline drivers: brcmfmac (SDIO) and
+	# btbcm (UART, which requests brcm/BCM4330B1.hcd).  The .bin comes
+	# from linux-firmware; the .hcd is the stock BCM4330 patch.
+	install -Dm644 "$srcdir"/brcmfmac4330-sdio.bin \
+		"$pkgdir"/lib/firmware/brcm/brcmfmac4330-sdio.bin
+	install -Dm644 "$srcdir"/bcm4330.hcd \
+		"$pkgdir"/lib/firmware/brcm/BCM4330B1.hcd
 
 	# firmware-samsung-maguro installs the vendor NVRAM as bcmdhd.cal.
 	# brcmfmac asks for a BRCM-named text file; expose the same data.
@@ -24,4 +32,6 @@ package() {
 
 sha512sums="
 7cdf22eee57fe68eb92746063481d64b464d3c70e30ce2dcd5850491f5a467fef546ef50068d52d5a28e8bfbae5bc2241ff35e8f750a397850b8193ae51eda9e  shell.env
+542433604fcc780f9de66201c44caa49a2daef2ff64da6768a3c657b4d9a328ab6d5cfb41f59be8d106b2dfd61443afcd078088c2d5700dcc20a3b8bda919d44  brcmfmac4330-sdio.bin
+248ee9daf02359fbd8edf042454ffcfdd16de10a80ce3b915a2c265d0b5a573492024c4d6e44dd1f2340412f649a6e5dea787e76dfc0bc70023410ae09274b1a  bcm4330.hcd
 "
