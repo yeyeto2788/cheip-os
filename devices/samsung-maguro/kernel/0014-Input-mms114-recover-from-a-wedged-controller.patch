@@ -1,0 +1,192 @@
+From: Cheip OS port <noreply@cheipstudio.org>
+Subject: [PATCH] Input: mms114: recover from a wedged MMS144 controller
+
+The MMS144 touchscreen of the Galaxy Nexus can stop answering on its I2C
+interface after a long uptime: the interrupt line stays asserted, every
+transfer is NAKed and the level interrupt then fires at about 1500 Hz
+until the input device is closed and reopened, which power-cycles the
+controller through its regulators.
+
+Schedule a recovery work from the interrupt handler when a transfer
+fails, and when the reported packet size is impossible.  The work
+releases the touches that were held when the controller died,
+power-cycles the controller with the same start/stop sequence used on
+open/close and re-arms the interrupt, so the touchscreen comes back in
+about 250 ms instead of staying dead until the shell is restarted.
+
+The stock Android workaround was to turn the screen off and on, which
+sends the vendor sleep/wake sequence, but that needs a working bus and
+the wedged controller no longer provides one; a full power cycle is what
+brings this part back.
+
+Tested on a Galaxy Nexus (GT-I9250).
+diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms114.c
+index 4d92851..74d82dd 100644
+--- a/drivers/input/touchscreen/mms114.c
++++ b/drivers/input/touchscreen/mms114.c
+@@ -5,6 +5,7 @@
+ // Author: Joonyoung Shim <jy0922.shim@samsung.com>
+ 
+ #include <linux/module.h>
++#include <linux/bitops.h>
+ #include <linux/delay.h>
+ #include <linux/of.h>
+ #include <linux/gpio/consumer.h>
+@@ -14,6 +15,7 @@
+ #include <linux/interrupt.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/slab.h>
++#include <linux/workqueue.h>
+ 
+ /* Write only registers */
+ #define MMS114_MODE_CONTROL		0x01
+@@ -78,6 +80,10 @@ struct mms114_data {
+ 
+ 	/* Use cache data for mode control register(write only) */
+ 	u8			cache_mode_control;
++
++	/* Bring the controller back after it loses its I2C interface */
++	struct work_struct	recover_work;
++	unsigned long		recovering;
+ };
+ 
+ struct mms114_touch {
+@@ -215,6 +221,12 @@ static void mms114_process_touchkey(struct mms114_data *data,
+ 	input_report_key(input_dev, data->keycodes[keycode_id], touch->pressed);
+ }
+ 
++static void mms114_schedule_recovery(struct mms114_data *data)
++{
++	if (!test_and_set_bit(0, &data->recovering))
++		schedule_work(&data->recover_work);
++}
++
+ static irqreturn_t mms114_interrupt(int irq, void *dev_id)
+ {
+ 	struct mms114_data *data = dev_id;
+@@ -228,12 +240,17 @@ static irqreturn_t mms114_interrupt(int irq, void *dev_id)
+ 	int error;
+ 
+ 	packet_size = mms114_read_reg(data, MMS114_PACKET_SIZE);
+-	if (packet_size <= 0)
++	if (packet_size < 0) {
++		mms114_schedule_recovery(data);
++		goto out;
++	}
++	if (packet_size == 0)
+ 		goto out;
+ 
+ 	if (packet_size > sizeof(touch)) {
+ 		dev_err(&client->dev, "Invalid packet size %d (max %zu)\n",
+ 			packet_size, sizeof(touch));
++		mms114_schedule_recovery(data);
+ 		goto out;
+ 	}
+ 
+@@ -248,8 +265,10 @@ static irqreturn_t mms114_interrupt(int irq, void *dev_id)
+ 
+ 	error = __mms114_read_reg(data, MMS114_INFORMATION, packet_size,
+ 			(u8 *)touch);
+-	if (error < 0)
++	if (error < 0) {
++		mms114_schedule_recovery(data);
+ 		goto out;
++	}
+ 
+ 	for (index = 0; index < touch_size; index++) {
+ 		t = (struct mms114_touch *)((u8 *)touch + index * event_size);
+@@ -489,6 +508,56 @@ static void mms114_stop(struct mms114_data *data)
+ 		dev_warn(&client->dev, "Failed to disable avdd: %d\n", error);
+ }
+ 
++static void mms114_release_touches(struct mms114_data *data)
++{
++	struct input_dev *input_dev = data->input_dev;
++	int id;
++
++	for (id = 0; id < MMS114_MAX_TOUCH; id++) {
++		input_mt_slot(input_dev, id);
++		input_mt_report_slot_inactive(input_dev);
++	}
++
++	input_mt_report_pointer_emulation(input_dev, true);
++	input_sync(input_dev);
++}
++
++/*
++ * The MMS144 of the Galaxy Nexus can lose its I2C interface after a long
++ * uptime: its interrupt line stays asserted and the controller NAKs every
++ * transfer.  Only a power cycle brings it back, which is exactly what
++ * closing and reopening the input device does.  Do it from here instead of
++ * leaving the interrupt storming until the touchscreen is reopened.
++ */
++static void mms114_recover_work(struct work_struct *work)
++{
++	struct mms114_data *data =
++		container_of(work, struct mms114_data, recover_work);
++	struct i2c_client *client = data->client;
++	struct input_dev *input_dev = data->input_dev;
++	int error;
++
++	guard(mutex)(&input_dev->mutex);
++
++	if (!input_device_enabled(input_dev))
++		goto out;
++
++	dev_warn(&client->dev, "controller not responding, power cycling it\n");
++
++	mms114_stop(data);
++
++	error = mms114_start(data);
++	if (error)
++		dev_err(&client->dev, "failed to recover the controller: %d\n",
++			error);
++
++	/* A finger held when the controller died would stay pressed. */
++	mms114_release_touches(data);
++
++out:
++	clear_bit(0, &data->recovering);
++}
++
+ static int mms114_input_open(struct input_dev *dev)
+ {
+ 	struct mms114_data *data = input_get_drvdata(dev);
+@@ -556,6 +625,7 @@ static int mms114_probe(struct i2c_client *client)
+ 
+ 	data->client = client;
+ 	data->input_dev = input_dev;
++	INIT_WORK(&data->recover_work, mms114_recover_work);
+ 
+ 	match_data = device_get_match_data(&client->dev);
+ 	if (!match_data)
+@@ -677,7 +747,6 @@ static int mms114_probe(struct i2c_client *client)
+ 		return error;
+ 	}
+ 
+-
+ 	error = input_register_device(data->input_dev);
+ 	if (error) {
+ 		dev_err(&client->dev, "Failed to register input device\n");
+@@ -687,6 +756,13 @@ static int mms114_probe(struct i2c_client *client)
+ 	return 0;
+ }
+ 
++static void mms114_remove(struct i2c_client *client)
++{
++	struct mms114_data *data = i2c_get_clientdata(client);
++
++	cancel_work_sync(&data->recover_work);
++}
++
+ static int mms114_suspend(struct device *dev)
+ {
+ 	struct i2c_client *client = to_i2c_client(dev);
+@@ -771,6 +847,7 @@ static struct i2c_driver mms114_driver = {
+ 		.of_match_table = of_match_ptr(mms114_dt_match),
+ 	},
+ 	.probe		= mms114_probe,
++	.remove		= mms114_remove,
+ 	.id_table	= mms114_id,
+ };
+ 
