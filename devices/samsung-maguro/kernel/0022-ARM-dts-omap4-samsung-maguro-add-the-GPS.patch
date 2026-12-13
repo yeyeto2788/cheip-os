@@ -1,0 +1,115 @@
+From 0c87ab2e7525c18191ba0de025cc213c9e94c296 Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 23:01:02 +0100
+Subject: [PATCH] Port: add the CSR GSD4t GPS on UART1
+
+---
+ .../boot/dts/ti/omap/omap4-samsung-maguro.dts | 64 +++++++++++++++++++
+ 1 file changed, 64 insertions(+)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 8e984a6..2061396 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -183,6 +183,19 @@
+ 			"HSMIC", "Headset Mic",
+ 			"Headset Mic", "Headset Mic Bias";
+ 	};
++
++	/* GPS power: vendor GPS_PWR_EN, GPIO 137. */
++	gps_vcc: regulator-gps-vcc {
++		compatible = "regulator-fixed";
++		regulator-name = "gps_vcc";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++		gpio = <&gpio5 9 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <100000>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&gps_pins>;
++	};
+ };
+ 
+ &omap4_pmx_core {
+@@ -304,6 +317,26 @@
+ 			OMAP4_IOPAD(0x1a0, PIN_INPUT_PULLUP | MUX_MODE0)	/* sys_nirq2 */
+ 		>;
+ 	};
++
++	/* GPS on vendor UART1. */
++	uart1_pins: pinmux_uart1_pins {
++		pinctrl-single,pins = <
++			OMAP4_IOPAD(0x13c, PIN_INPUT_PULLUP | MUX_MODE1)	/* mcspi1_cs2.uart1_cts */
++			OMAP4_IOPAD(0x13e, PIN_OUTPUT | MUX_MODE1)	/* mcspi1_cs3.uart1_rts */
++			OMAP4_IOPAD(0x140, PIN_OUTPUT | MUX_MODE1)	/* uart3_cts_rctx.uart1_tx */
++			OMAP4_IOPAD(0x1ca, PIN_INPUT_PULLUP | MUX_MODE2)	/* dpm_emu14.uart1_rx */
++		>;
++	};
++
++	/* GPS control lines (vendor GPIO numbers). */
++	gps_pins: pinmux_gps_pins {
++		pinctrl-single,pins = <
++			OMAP4_IOPAD(0x1bc, PIN_OUTPUT | MUX_MODE3)	/* dpm_emu7.gpio_18 (AP_AGPS_TSYNC) */
++			OMAP4_IOPAD(0x136, PIN_OUTPUT | MUX_MODE3)	/* mcspi1_simo.gpio_136 (GPS_nRST) */
++			OMAP4_IOPAD(0x138, PIN_OUTPUT | MUX_MODE3)	/* mcspi1_cs0.gpio_137 (GPS_PWR_EN) */
++			OMAP4_IOPAD(0x16e, PIN_OUTPUT | MUX_MODE3)	/* usbb2_ulpitll_dat3.gpio_164 (GPS_UART_SEL) */
++		>;
++	};
+ };
+ 
+ &omap4_pmx_wkup {
+@@ -456,6 +489,19 @@
+ 	};
+ };
+ 
++&uart1 {
++	status = "okay";
++	pinctrl-names = "default";
++	pinctrl-0 = <&uart1_pins>;
++
++	/* CSR GSD4t (SiRFstarIV) GNSS, vendor UART1. */
++	gnss: gnss {
++		compatible = "csr,gsd4t";
++		vcc-supply = <&gps_vcc>;
++		reset-gpios = <&gpio5 8 GPIO_ACTIVE_LOW>;	/* GPS_nRST, GPIO 136 */
++	};
++};
++
+ #include "twl6030.dtsi"
+ #include "twl6030_omap4.dtsi"
+ 
+@@ -621,6 +667,14 @@
+ 		output-low;
+ 		line-name = "gp2a_power";
+ 	};
++
++	/* GPS time-sync line, idle low as the vendor leaves it. */
++	gps-tsync-hog {
++		gpio-hog;
++		gpios = <18 GPIO_ACTIVE_HIGH>;
++		output-low;
++		line-name = "AP_AGPS_TSYNC";
++	};
+ };
+ 
+ &gpio4 {
+@@ -632,6 +686,16 @@
+ 	};
+ };
+ 
++&gpio6 {
++	/* GPS UART select, low as the vendor leaves it. */
++	gps-uart-sel-hog {
++		gpio-hog;
++		gpios = <4 GPIO_ACTIVE_HIGH>;
++		output-low;
++		line-name = "GPS_UART_SEL";
++	};
++};
++
+ /* The L3 AES/DES/SHA hwmods hang during postcore clock init on tuna. */
+ &aes1_target { status = "disabled"; };
+ &aes2_target { status = "disabled"; };
+-- 
+2.43.0
+
