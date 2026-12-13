@@ -53,6 +53,10 @@ jobs:
           shared-key: armv7-a9-skia
       - name: Build
         env:
+          # The Galaxy Nexus has no GPU driver: the shell runs on the
+          # software renderer.  Skia is not needed, and its objects carry
+          # VFPv4 instructions (vfma) that crash on the Cortex-A9.
+          CHEIP_FEATURES: device
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
         run: sh scripts/cross-shell.sh sysroot cheip-shell-armv7 strip
