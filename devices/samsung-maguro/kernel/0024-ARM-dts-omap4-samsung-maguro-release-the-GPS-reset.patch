@@ -1,0 +1,38 @@
+From b07c886b316b47bc640ba105c55ce658c8f43b92 Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 01:04:33 +0100
+Subject: [PATCH] Port: release the GPS reset at boot
+
+---
+ .../arm/boot/dts/ti/omap/omap4-samsung-maguro.dts | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 01195fa..ea35aa1 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -712,6 +712,21 @@
+ 	};
+ };
+ 
++&gpio5 {
++	/*
++	 * GPS_nRST, GPIO 136: board-tuna releases the reset (high) and the
++	 * GNSS driver never touches reset-gpios, so the pad would stay low
++	 * (the codec data sheet's reset is active low) and the receiver
++	 * would never come out of reset.
++	 */
++	gps-nrst-hog {
++		gpio-hog;
++		gpios = <8 GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "GPS_nRST";
++	};
++};
++
+ /* The L3 AES/DES/SHA hwmods hang during postcore clock init on tuna. */
+ &aes1_target { status = "disabled"; };
+ &aes2_target { status = "disabled"; };
+-- 
+2.43.0
+
