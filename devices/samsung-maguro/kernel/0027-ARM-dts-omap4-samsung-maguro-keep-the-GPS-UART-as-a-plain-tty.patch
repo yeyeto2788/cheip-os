@@ -1,0 +1,46 @@
+From 5b2d8f1a7c3e9b4d6f0a2c5e8b1d4f7a9c2e5b8d Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 07:34:37 +0100
+Subject: [PATCH] Port: keep the GPS UART as a plain tty
+
+Opening /dev/gnss0 through gnss-sirf deadlocks the serial port and
+hangs the whole phone.  Disabling the serdev child leaves ttyS0
+registered as a plain 8250 port, and gps_vcc always-on powers the
+receiver at boot so a userspace NMEA reader can talk to it.
+
+---
+ .../arm/boot/dts/ti/omap/omap4-samsung-maguro.dts | 12 +++++++++---
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 4c1a7e2..8e6f0b3 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -194,6 +194,8 @@
+ 		regulator-max-microvolt = <1800000>;
+ 		gpio = <&gpio5 9 GPIO_ACTIVE_HIGH>;
+ 		enable-active-high;
++		/* No driver consumes it now: keep the receiver powered. */
++		regulator-always-on;
+ 		startup-delay-us = <100000>;
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&gps_pins>;
+@@ -542,9 +544,17 @@
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&uart1_pins>;
+ 
+-	/* CSR GSD4t (SiRFstarIV) GNSS, vendor UART1. */
++	/*
++	 * CSR GSD4t (SiRFstarIV) GNSS, vendor UART1.
++	 *
++	 * Opening /dev/gnss0 through gnss-sirf deadlocks the port and hangs
++	 * the whole phone, so keep the controller as a plain tty for a
++	 * userspace NMEA reader: a disabled child makes serdev leave ttyS0
++	 * registered, and gps_vcc stays on so the receiver boots.
++	 */
+ 	gnss: gnss {
+ 		compatible = "csr,gsd4t";
++		status = "disabled";
+ 		vcc-supply = <&gps_vcc>;
+ 		reset-gpios = <&gpio5 8 GPIO_ACTIVE_LOW>;	/* GPS_nRST, GPIO 136 */
+ 	};
