@@ -1,0 +1,93 @@
+From 4d7a1c9e2b5f8d3a6c0e4f7b1d9a2c5e8f3b6d0a Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 11:28:21 +0100
+Subject: [PATCH] Port: hand the GPS power and reset to userspace
+
+The stock HAL powers and resets the GSD4t through sysfs (GPS_PWR_EN
+and GPS_nRST) before it talks to the chip.  Drop the fixed gps_vcc
+regulator and the nRST gpio-hog, keep the control pads muxed from
+the uart1 node, and remove the disabled serdev child so userspace
+can drive both GPIOs and bring the receiver up in the right order.
+
+---
+ .../arm/boot/dts/ti/omap/omap4-samsung-maguro.dts | 51 +++++++-------
+ 1 file changed, 6 insertions(+), 45 deletions(-)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 1b7d4e9..6a2c8f4 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -186,21 +186,6 @@
+ 			"Headset Mic", "Headset Mic Bias";
+ 	};
+ 
+-	/* GPS power: vendor GPS_PWR_EN, GPIO 137. */
+-	gps_vcc: regulator-gps-vcc {
+-		compatible = "regulator-fixed";
+-		regulator-name = "gps_vcc";
+-		regulator-min-microvolt = <1800000>;
+-		regulator-max-microvolt = <1800000>;
+-		gpio = <&gpio5 9 GPIO_ACTIVE_HIGH>;
+-		enable-active-high;
+-		/* No driver consumes it now: keep the receiver powered. */
+-		regulator-always-on;
+-		startup-delay-us = <100000>;
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&gps_pins>;
+-	};
+-
+ 	/*
+ 	 * Vibrator.  On this board the motor is not on the TWL6040's vibra
+ 	 * outputs: the stock board-tuna-vibrator.c drives it with the OMAP
+@@ -560,23 +545,14 @@
+ 
+ &uart1 {
+ 	status = "okay";
+-	pinctrl-names = "default";
+-	pinctrl-0 = <&uart1_pins>;
+-
+ 	/*
+-	 * CSR GSD4t (SiRFstarIV) GNSS, vendor UART1.
+-	 *
+-	 * Opening /dev/gnss0 through gnss-sirf deadlocks the port and hangs
+-	 * the whole phone, so keep the controller as a plain tty for a
+-	 * userspace NMEA reader: a disabled child makes serdev leave ttyS0
+-	 * registered, and gps_vcc stays on so the receiver boots.
++	 * The GPS control pads are muxed by gps_pins, applied here now that
++	 * the gps_vcc regulator is gone.  Userspace drives GPS_PWR_EN
++	 * (GPIO 137) and GPS_nRST (GPIO 136) through /sys/class/gpio, as the
++	 * stock HAL does, so the GSD4t can be powered and reset in order.
+ 	 */
+-	gnss: gnss {
+-		compatible = "csr,gsd4t";
+-		status = "disabled";
+-		vcc-supply = <&gps_vcc>;
+-		reset-gpios = <&gpio5 8 GPIO_ACTIVE_LOW>;	/* GPS_nRST, GPIO 136 */
+-	};
++	pinctrl-names = "default";
++	pinctrl-0 = <&uart1_pins>, <&gps_pins>;
+ };
+ 
+ #include "twl6030.dtsi"
+@@ -773,21 +749,6 @@
+ 	};
+ };
+ 
+-&gpio5 {
+-	/*
+-	 * GPS_nRST, GPIO 136: board-tuna releases the reset (high) and the
+-	 * GNSS driver never touches reset-gpios, so the pad would stay low
+-	 * (the codec data sheet's reset is active low) and the receiver
+-	 * would never come out of reset.
+-	 */
+-	gps-nrst-hog {
+-		gpio-hog;
+-		gpios = <8 GPIO_ACTIVE_HIGH>;
+-		output-high;
+-		line-name = "GPS_nRST";
+-	};
+-};
+-
+ /* The L3 AES/DES/SHA hwmods hang during postcore clock init on tuna. */
+ &aes1_target { status = "disabled"; };
+ &aes2_target { status = "disabled"; };
