@@ -133,18 +133,7 @@ jobs:
         env:
           CHEIP_OUT: ${{ github.workspace }}/out
         run: |
-          # The abuild from the edge chroot leaves the APKBUILD it rewrites
-          # unreadable to the CI user, and pmbootstrap 3.13.0 then fails to
-          # copy it out of the chroot (EACCES in pmb.build.checksum).  The
-          # script builds the source tarball itself and the Cheip packages
-          # can do without it: skip the checksum run and give every package
-          # a SKIP sums line.
-          sed -i 's|^pmbootstrap checksum |true "checksum skipped" # |' scripts/pmaports-cheip.sh
           sh scripts/pmaports-cheip.sh "$APORTS"
-          for p in cheip-shell cheip-app-calculator; do
-            f="$APORTS/cheip/$p/APKBUILD"
-            grep -q '^sha512sums=' "$f" || echo 'sha512sums="SKIP"' >> "$f"
-          done
           sh devices/samsung-maguro/build.sh
 
       - name: DTB debug
