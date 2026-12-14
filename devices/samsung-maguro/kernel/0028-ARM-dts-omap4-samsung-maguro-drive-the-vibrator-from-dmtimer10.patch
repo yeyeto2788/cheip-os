@@ -1,0 +1,92 @@
+From 9c4e2a7b5d1f8e3a6c0b4d7f2e9a1c5b8d3f6e0a Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 10:26:29 +0100
+Subject: [PATCH] Port: drive the vibrator from the dmtimer10 PWM
+
+The Galaxy Nexus motor is not on the TWL6040 vibra outputs: the
+stock board-tuna-vibrator.c drives it with the OMAP dmtimer10 PWM
+event on dpm_emu18 and enables it with MOTOR_EN, GPIO 54 (gpmc_a30)
+on revision 5 and later boards.  Add the omap-dmtimer-pwm and
+pwm-vibrator nodes (the mainline pair the Droid 4 uses) so the
+force-feedback driver exposes FF_RUMBLE to the shell.
+
+---
+ .../arm/boot/dts/ti/omap/omap4-samsung-maguro.dts | 52 +++++++++++++++++++++
+ 1 file changed, 52 insertions(+)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 8e6f0b3..1b7d4e9 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -200,6 +200,40 @@
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&gps_pins>;
+ 	};
++
++	/*
++	 * Vibrator.  On this board the motor is not on the TWL6040's vibra
++	 * outputs: the stock board-tuna-vibrator.c drives it with the OMAP
++	 * dmtimer10 PWM event (dpm_emu18) and enables it with MOTOR_EN,
++	 * GPIO 54 (gpmc_a30) on revision 5 and later boards.
++	 */
++	vibrator_vcc: regulator-vibrator-vcc {
++		compatible = "regulator-fixed";
++		regulator-name = "vibrator_vcc";
++		regulator-min-microvolt = <3800000>;
++		regulator-max-microvolt = <3800000>;
++		regulator-always-on;
++	};
++
++	vibrator_pwm: dmtimer-pwm {
++		compatible = "ti,omap-dmtimer-pwm";
++		#pwm-cells = <3>;
++		ti,timers = <&timer10>;
++		ti,clock-source = <0>;	/* SYS_CLK 38.4 MHz: 1463 ticks = 38.1 us */
++		ti,prescaler = <0>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&vibrator_pwm_pins>;
++	};
++
++	vibrator {
++		compatible = "pwm-vibrator";
++		pwms = <&vibrator_pwm 0 38100 0>;
++		pwm-names = "enable";
++		enable-gpios = <&gpio2 22 GPIO_ACTIVE_HIGH>;	/* MOTOR_EN (GPIO 54) */
++		vcc-supply = <&vibrator_vcc>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&vibrator_en_pins>;
++	};
+ };
+ 
+ &omap4_pmx_core {
+@@ -342,6 +376,19 @@
+ 		>;
+ 	};
+ 
++	/* Vibrator: dmtimer10 PWM event on dpm_emu18, MOTOR_EN on gpmc_a30. */
++	vibrator_pwm_pins: pinmux_vibrator_pwm_pins {
++		pinctrl-single,pins = <
++			OMAP4_IOPAD(0x1d2, PIN_OUTPUT | MUX_MODE1)	/* dpm_emu18.dmtimer10_pwm_evt */
++		>;
++	};
++
++	vibrator_en_pins: pinmux_vibrator_en_pins {
++		pinctrl-single,pins = <
++			OMAP4_IOPAD(0x7c, PIN_OUTPUT | MUX_MODE3)	/* gpmc_a30.gpio_54 (MOTOR_EN) */
++		>;
++	};
++
+ 	/*
+ 	 * Volume keys.  The power key pad (KPD_ROW2, GPIO 3) needs no
+ 	 * pinmux: it is active high and the bootloader already left it
+@@ -747,5 +794,10 @@
+ &sham_target { status = "disabled"; };
+ &des_target { status = "disabled"; };
+ 
++/* The vibrator's PWM runs on dmtimer10; pwm-omap-dmtimer needs this flag. */
++&timer10 {
++	ti,timer-pwm;
++};
++
+ /* McPDM pins and the TWL6040 PDM clock for the audio card. */
+ #include "omap4-mcpdm.dtsi"
