@@ -1,0 +1,63 @@
+From 7a4c2e9b1d6f3a8c5e0b7d2f9a1c4e6b8d0f2a3c Mon Sep 17 00:00:00 2001
+From: yeyeto2788 <yeyeto2788@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 07:28:27 +0100
+Subject: [PATCH] Port: enable the TWL6040 vibrator
+
+The TWL6040 MFD only registers the vibration driver when the codec
+node has a "vibra" child, and the force-feedback driver needs its
+VDDVIBL/VDDVIBR supplies and the four motor resistances.  The
+bootloader already shows the Input FF path works on this board:
+add the child with the reference values, model the battery rail as
+a fixed supply and build the driver in.
+
+---
+ .../arm/boot/dts/ti/omap/omap4-samsung-maguro.dts | 28 +++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+index 9d3e5c7..4c1a7e2 100755
+--- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
++++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
+@@ -198,6 +198,20 @@
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&gps_pins>;
+ 	};
++
++	/*
++	 * Vibrator supply.  The TWL6040's VDDVIBL/VDDVIBR pins sit on the
++	 * battery rail (2.3-5.5 V per the data sheet); the fixed driver
++	 * only models the rail so the force-feedback driver can read its
++	 * voltage and compute the drive duty.
++	 */
++	vddvib: regulator-vddvib {
++		compatible = "regulator-fixed";
++		regulator-name = "vddvib";
++		regulator-min-microvolt = <3800000>;
++		regulator-max-microvolt = <3800000>;
++		regulator-always-on;
++	};
+ };
+ 
+ &omap4_pmx_core {
+@@ -393,7 +407,21 @@
+ 
+ 		vio-supply = <&v1v8>;
+ 		v2v1-supply = <&v2v1>;
++		vddvibl-supply = <&vddvib>;
++		vddvibr-supply = <&vddvib>;
+ 		enable-active-high;
++
++		/*
++		 * The TWL6040 MFD registers the vibration driver only when
++		 * this child exists; the driver reads the four resistances
++		 * to compute VIBDAT (reference-board values).
++		 */
++		vibra {
++			ti,vibldrv-res = <8>;
++			ti,vibrdrv-res = <3>;
++			ti,viblmotor-res = <10>;
++			ti,vibrmotor-res = <10>;
++		};
+ 	};
+ };
+ 
