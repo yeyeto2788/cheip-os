@@ -1,8 +1,8 @@
 # Samsung Galaxy Nexus (GT-I9250, samsung-maguro)
 
-Port in progress. **Nothing is verified on hardware yet**: the folder
-contains the kernel patches, the pmaports device package and the Cheip
-device fixes needed for the first boot.
+Cheip OS port of the Samsung Galaxy Nexus (GT-I9250, maguro, TI OMAP4460).
+The folder contains the kernel patches, the pmaports device package and the
+Cheip device package.
 
 ## Hardware
 
@@ -11,6 +11,7 @@ device fixes needed for the first boot.
 - TWL6030 PMIC and regulators, MAX17040 fuel gauge.
 - Melfas MMS144 touchscreen on i2c3 (0x48).
 - Broadcom BCM4330 Wi-Fi/Bluetooth on mmc5 (SDIO).
+- CSR GSD4t GPS on UART1 (host-based: the host loads its code).
 - Intel XMM6260 modem, Samsung S6E8AA0 panel.
 
 ## Kernel
@@ -25,6 +26,12 @@ device fixes needed for the first boot.
 - `kernel/0013-Input-mms114-add-MMS144-support.patch`: extends the
   mainline `mms114` driver with the MMS144 (6-byte events, reset shared
   with the IRQ, register-0 wake).
+- `kernel/0014-brcmfmac-report-port-authorized.patch`: backport that
+  reports `port_authorized` on BCM4330 4-way handshake offload so
+  wpa_supplicant 2.12 completes WPA2-PSK connections.
+- `kernel/0015-gnss-sirf-match-the-CSR-GSD4t.patch`: matches the CSR
+  GSD4t in `gnss-sirf` (the port itself keeps UART1 as a plain tty:
+  opening `/dev/gnss0` through `gnss-sirf` deadlocks on this chip).
 - `kernel/config-additions`: simpledrm, MAX17040/GPIO charger, sensors,
   pstore/ramoops, USB configfs.
 
@@ -54,10 +61,26 @@ Cheip device package exposes it under the `brcmfmac4330-sdio*.txt` names
 that the mainline driver asks for. The firmware binary comes from the
 AOSP Broadcom firmware package.
 
+## GNSS
+
+The CSR GSD4t (SiRFstarIV, host-based) is on UART1 (`/dev/ttyS0`). The
+device tree routes RX on `mcspi1_cs1`, TX on `uart3_cts_rctx`, CTS/RTS on
+`mcspi1_cs2`/`mcspi1_cs3` as the stock kernel does, and leaves
+`GPS_PWR_EN` (GPIO 137, active low: 0 powers the receiver) and `GPS_nRST`
+(GPIO 136) to userspace. The receiver is silent with plain power/reset and
+UART reads: the GSD4t ROM waits for the host software to download the
+tracker code over UART with CSR's proprietary protocol. There is no free
+implementation of that host stack, so GPS does not work yet. Notes from
+the stock HAL: 460800 baud with CRTSCTS, the RTS pad is pulled high as a
+boot strap during reset, and the TWL6030 CLK32KG 32 kHz clock is on for
+the receiver.
+
 ## Missing
 
-Modem, camera, audio, suspend and hardware video decoding have no
-mainline driver or are untested. Calls/SMS are not expected.
+GNSS (proprietary host software), modem, camera, GPU (SGX540), sensors,
+flashlight and the real panel backlight have no mainline driver or no free
+userspace stack. Suspend and hardware video decoding are untested.
+Calls/SMS are not expected.
 
 ## Build
 

@@ -361,7 +361,7 @@ new file mode 100644
 +			OMAP4_IOPAD(0x13c, PIN_INPUT_PULLUP | MUX_MODE1)	/* mcspi1_cs2.uart1_cts */
 +			OMAP4_IOPAD(0x13e, PIN_OUTPUT | MUX_MODE1)	/* mcspi1_cs3.uart1_rts */
 +			OMAP4_IOPAD(0x140, PIN_OUTPUT | MUX_MODE1)	/* uart3_cts_rctx.uart1_tx */
-+			OMAP4_IOPAD(0x1ca, PIN_INPUT_PULLUP | MUX_MODE2)	/* dpm_emu14.uart1_rx */
++			OMAP4_IOPAD(0x13a, PIN_INPUT_PULLUP | MUX_MODE1)	/* mcspi1_cs1.uart1_rx */
 +		>;
 +	};
 +
