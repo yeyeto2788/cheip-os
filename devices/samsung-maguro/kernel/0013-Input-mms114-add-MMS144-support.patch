@@ -41,17 +41,28 @@ diff --git a/Documentation/devicetree/bindings/input/touchscreen/melfas,mms114.y
      description: Analog power supply regulator on AVDD pin
  
 diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms114.c
+index 41859bf..f57be69 100644
 --- a/drivers/input/touchscreen/mms114.c
 +++ b/drivers/input/touchscreen/mms114.c
-@@ -7,6 +7,7 @@
+@@ -5,14 +5,17 @@
+ // Author: Joonyoung Shim <jy0922.shim@samsung.com>
+ 
  #include <linux/module.h>
++#include <linux/bitops.h>
  #include <linux/delay.h>
  #include <linux/of.h>
 +#include <linux/gpio/consumer.h>
  #include <linux/i2c.h>
  #include <linux/input/mt.h>
  #include <linux/input/touchscreen.h>
-@@ -56,6 +57,7 @@
+ #include <linux/interrupt.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/slab.h>
++#include <linux/workqueue.h>
+ 
+ /* Write only registers */
+ #define MMS114_MODE_CONTROL		0x01
+@@ -56,6 +59,7 @@
  	TYPE_MMS114	= 114,
  	TYPE_MMS134S	= 134,
  	TYPE_MMS136	= 136,
@@ -59,7 +70,7 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  	TYPE_MMS152	= 152,
  	TYPE_MMS345L	= 345,
  };
-@@ -65,6 +67,7 @@
+@@ -65,6 +69,7 @@
  	struct input_dev	*input_dev;
  	struct regulator	*core_reg;
  	struct regulator	*io_reg;
@@ -67,7 +78,46 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  	struct touchscreen_properties props;
  	enum mms_type		type;
  	unsigned int		contact_threshold;
-@@ -234,8 +237,9 @@
+@@ -75,6 +80,10 @@
+ 
+ 	/* Use cache data for mode control register(write only) */
+ 	u8			cache_mode_control;
++
++	/* Bring the controller back after it loses its I2C interface */
++	struct work_struct	recover_work;
++	unsigned long		recovering;
+ };
+ 
+ struct mms114_touch {
+@@ -212,6 +221,12 @@
+ 	input_report_key(input_dev, data->keycodes[keycode_id], touch->pressed);
+ }
+ 
++static void mms114_schedule_recovery(struct mms114_data *data)
++{
++	if (!test_and_set_bit(0, &data->recovering))
++		schedule_work(&data->recover_work);
++}
++
+ static irqreturn_t mms114_interrupt(int irq, void *dev_id)
+ {
+ 	struct mms114_data *data = dev_id;
+@@ -225,17 +240,23 @@
+ 	int error;
+ 
+ 	packet_size = mms114_read_reg(data, MMS114_PACKET_SIZE);
+-	if (packet_size <= 0)
++	if (packet_size < 0) {
++		mms114_schedule_recovery(data);
++		goto out;
++	}
++	if (packet_size == 0)
+ 		goto out;
+ 
+ 	if (packet_size > sizeof(touch)) {
+ 		dev_err(&client->dev, "Invalid packet size %d (max %zu)\n",
+ 			packet_size, sizeof(touch));
++		mms114_schedule_recovery(data);
  		goto out;
  	}
  
@@ -79,7 +129,16 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  		event_size = MMS136_EVENT_SIZE;
  	else
  		event_size = MMS114_EVENT_SIZE;
-@@ -250,6 +254,12 @@
+@@ -244,12 +265,20 @@
+ 
+ 	error = __mms114_read_reg(data, MMS114_INFORMATION, packet_size,
+ 			(u8 *)touch);
+-	if (error < 0)
++	if (error < 0) {
++		mms114_schedule_recovery(data);
+ 		goto out;
++	}
+ 
  	for (index = 0; index < touch_size; index++) {
  		t = (struct mms114_touch *)((u8 *)touch + index * event_size);
  
@@ -92,13 +151,30 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  		switch (t->type) {
  		case MMS114_TYPE_TOUCHSCREEN:
  			mms114_process_mt(data, t);
-@@ -331,6 +341,15 @@
+@@ -296,6 +325,7 @@
+ 	u8 buf[6];
+ 	int group;
+ 	int error;
++	int i;
+ 
+ 	switch (data->type) {
+ 	case TYPE_MMS345L:
+@@ -331,6 +361,24 @@
  		dev_info(dev, "TSP Rev: 0x%x, HW Rev: 0x%x, Firmware Ver: 0x%x\n",
  			 buf[0], buf[1], buf[3]);
  		break;
 +
 +	case TYPE_MMS144:
-+		error = __mms114_read_reg(data, MMS114_TSP_REV, 4, buf);
++		/*
++		 * The controller sometimes NAKs the first read right after
++		 * a power-on; the vendor driver retries it too.
++		 */
++		for (i = 0; i < 3; i++) {
++			error = __mms114_read_reg(data, MMS114_TSP_REV, 4, buf);
++			if (!error)
++				break;
++			msleep(20);
++		}
 +		if (error)
 +			return error;
 +
@@ -108,7 +184,7 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  	}
  
  	return 0;
-@@ -408,8 +427,41 @@
+@@ -408,8 +456,41 @@
  
  	msleep(MMS114_POWERON_DELAY);
  
@@ -150,7 +226,7 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  		regulator_disable(data->io_reg);
  		regulator_disable(data->core_reg);
  		return error;
-@@ -426,6 +478,7 @@
+@@ -426,6 +507,7 @@
  	int error;
  
  	disable_irq(client->irq);
@@ -158,7 +234,103 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  
  	error = regulator_disable(data->io_reg);
  	if (error)
-@@ -616,15 +669,15 @@
+@@ -436,6 +518,87 @@
+ 		dev_warn(&client->dev, "Failed to disable avdd: %d\n", error);
+ }
+ 
++static void mms114_release_touches(struct mms114_data *data)
++{
++	struct input_dev *input_dev = data->input_dev;
++	int id;
++
++	for (id = 0; id < MMS114_MAX_TOUCH; id++) {
++		input_mt_slot(input_dev, id);
++		input_mt_report_slot_inactive(input_dev);
++	}
++
++	input_mt_report_pointer_emulation(input_dev, true);
++	input_sync(input_dev);
++}
++
++/*
++ * The MMS144 of the Galaxy Nexus can lose its I2C interface after a long
++ * uptime: its interrupt line stays asserted and the controller NAKs every
++ * transfer.  Only a power cycle brings it back, which is exactly what
++ * closing and reopening the input device does.  Do it from here instead of
++ * leaving the interrupt storming until the touchscreen is reopened.
++ */
++static void mms114_recover_work(struct work_struct *work)
++{
++	struct mms114_data *data =
++		container_of(work, struct mms114_data, recover_work);
++	struct i2c_client *client = data->client;
++	struct input_dev *input_dev = data->input_dev;
++	int error;
++	int i;
++
++	guard(mutex)(&input_dev->mutex);
++
++	if (!input_device_enabled(input_dev))
++		goto out;
++
++	dev_warn(&client->dev, "controller not responding, resetting it\n");
++
++	/*
++	 * Android recovered this part with a sleep/wake cycle; that was
++	 * the "turn the screen off and on" workaround.  It resets the
++	 * event engine in about 20 ms and works whenever the controller
++	 * still acknowledges register writes, so try it before the power
++	 * cycle.
++	 */
++	i2c_smbus_write_byte_data(client, MMS114_MODE_CONTROL, 0);
++	msleep(10);
++	i2c_smbus_write_byte_data(client, 0, 0);
++	msleep(5);
++	error = mms114_read_reg(data, MMS114_TSP_REV);
++	if (error >= 0)
++		goto recovered;
++
++	mms114_stop(data);
++
++	/*
++	 * The MMS144 only resets when touch_vdd has been off long enough.
++	 * A quick off/on leaves it wedged and the version read fails again
++	 * (seen on hardware: "failed to recover the controller: -121").
++	 * Keep the rail off for a few seconds, then retry the start.
++	 */
++	msleep(3000);
++	for (i = 0; i < 3; i++) {
++		error = mms114_start(data);
++		if (!error)
++			break;
++		dev_warn(&client->dev, "controller start failed: %d, retrying\n",
++			 error);
++		msleep(1000);
++	}
++	if (error)
++		dev_err(&client->dev, "failed to recover the controller: %d\n",
++			error);
++
++recovered:
++	/* A finger held when the controller died would stay pressed. */
++	mms114_release_touches(data);
++
++out:
++	clear_bit(0, &data->recovering);
++}
++
+ static int mms114_input_open(struct input_dev *dev)
+ {
+ 	struct mms114_data *data = input_get_drvdata(dev);
+@@ -503,6 +666,7 @@
+ 
+ 	data->client = client;
+ 	data->input_dev = input_dev;
++	INIT_WORK(&data->recover_work, mms114_recover_work);
+ 
+ 	match_data = device_get_match_data(&client->dev);
+ 	if (!match_data)
+@@ -616,12 +780,11 @@
  		return error;
  	}
  
@@ -176,11 +348,21 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  		return error;
  	}
  
+@@ -634,6 +797,13 @@
+ 	return 0;
+ }
+ 
++static void mms114_remove(struct i2c_client *client)
++{
++	struct mms114_data *data = i2c_get_clientdata(client);
 +
- 	error = input_register_device(data->input_dev);
- 	if (error) {
- 		dev_err(&client->dev, "Failed to register input device\n");
-@@ -680,6 +733,7 @@
++	cancel_work_sync(&data->recover_work);
++}
++
+ static int mms114_suspend(struct device *dev)
+ {
+ 	struct i2c_client *client = to_i2c_client(dev);
+@@ -680,6 +850,7 @@
  
  static const struct i2c_device_id mms114_id[] = {
  	{ "mms114" },
@@ -188,7 +370,7 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  	{ }
  };
  MODULE_DEVICE_TABLE(i2c, mms114_id);
-@@ -696,6 +750,9 @@
+@@ -696,6 +867,9 @@
  		.compatible = "melfas,mms136",
  		.data = (void *)TYPE_MMS136,
  	}, {
@@ -198,3 +380,11 @@ diff --git a/drivers/input/touchscreen/mms114.c b/drivers/input/touchscreen/mms1
  		.compatible = "melfas,mms152",
  		.data = (void *)TYPE_MMS152,
  	}, {
+@@ -714,6 +888,7 @@
+ 		.of_match_table = of_match_ptr(mms114_dt_match),
+ 	},
+ 	.probe		= mms114_probe,
++	.remove		= mms114_remove,
+ 	.id_table	= mms114_id,
+ };
+ 
