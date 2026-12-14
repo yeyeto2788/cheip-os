@@ -33,7 +33,7 @@ Cheip device package.
   GSD4t in `gnss-sirf` (the port itself keeps UART1 as a plain tty:
   opening `/dev/gnss0` through `gnss-sirf` deadlocks on this chip).
 - `kernel/config-additions`: simpledrm, MAX17040/GPIO charger, sensors,
-  pstore/ramoops, USB configfs.
+  pstore/ramoops, USB configfs, syscon reboot mode and restart power-off.
 
 The boot partition is **8 MiB**, so `boot.img` (kernel + DTB + initramfs)
 must fit. `deviceinfo` sets `deviceinfo_create_initfs_extra="true"`:
@@ -74,6 +74,16 @@ implementation of that host stack, so GPS does not work yet. Notes from
 the stock HAL: 460800 baud with CRTSCTS, the RTS pad is pulled high as a
 boot strap during reset, and the TWL6030 CLK32KG 32 kHz clock is on for
 the receiver.
+
+## Power off
+
+OMAP4 cannot cut its own power; the TWL6030 rails are controlled by the
+LOKE bootloader. The stock kernel writes a reboot flag to the last word
+of the first SAR RAM bank (`0x4a326ff4`), then warm-resets the SoC.
+The DTS describes the SAR RAM as a syscon with `syscon-reboot-mode`
+(`"POFF"` on power off, `"NORM"` on restart) and `restart-poweroff`
+does the reset. LOKE powers the phone off, or enters charger mode when
+USB is connected.
 
 ## Missing
 

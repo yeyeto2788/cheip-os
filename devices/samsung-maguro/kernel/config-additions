@@ -18,6 +18,8 @@ CONFIG_USB_CONFIGFS_NCM=y
 CONFIG_USB_CONFIGFS_RNDIS=y
 CONFIG_USB_F_NCM=y
 CONFIG_USB_F_RNDIS=y
+CONFIG_POWER_RESET_RESTART=y
+CONFIG_SYSCON_REBOOT_MODE=y
 
 # The Galaxy Nexus LK starts the zImage at the factory entry layout.
 # CONFIG_EFI selects the EFI stub, which moves the decompressor to 0x1000
