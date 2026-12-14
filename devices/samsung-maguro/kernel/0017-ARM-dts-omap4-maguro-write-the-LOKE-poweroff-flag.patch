@@ -9,11 +9,13 @@ to power the phone off (or enter charger mode when USB is connected),
 
 Describe the SAR RAM as a syscon, store the reboot mode in its flag
 word at offset 0xff4, and power off by resetting the SoC after the flag
-is written, like the stock kernel does.
+is written, like the stock kernel does.  OMAP's omap_dt_match_table
+only descends into simple-bus nodes, so the syscon lists simple-bus as
+well as simple-mfd for its reboot-mode child to be populated.
 diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
 --- a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
 +++ b/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts
-@@ -66,6 +66,35 @@
+@@ -66,6 +66,37 @@
  		ranges;
  	};
  
@@ -24,9 +26,11 @@ diff --git a/arch/arm/boot/dts/ti/omap/omap4-samsung-maguro.dts b/arch/arm/boot/
 +	 * enter charger mode when USB is connected); "NORM" is a normal
 +	 * reboot.  The OMAP4 restart handler does the warm reset, so
 +	 * power off writes the flag and then restarts the SoC.
++	 * OMAP's omap_dt_match_table only populates the children of
++	 * simple-bus nodes, not simple-mfd ones, so list simple-bus too.
 +	 */
 +	sar_ram: syscon@4a326000 {
-+		compatible = "syscon", "simple-mfd";
++		compatible = "syscon", "simple-mfd", "simple-bus";
 +		reg = <0x4a326000 0x1000>;
 +		#address-cells = <1>;
 +		#size-cells = <1>;
