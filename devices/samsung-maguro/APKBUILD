@@ -46,6 +46,8 @@ package() {
 		"$pkgdir"/etc/NetworkManager/conf.d/50-samsung-maguro-wifi.conf
 	mkdir -p "$pkgdir"/etc/runlevels/default
 	ln -s /etc/init.d/alsa "$pkgdir"/etc/runlevels/default/alsa
+	# Bluetooth audio: without bluealsa headphones pair but do not connect
+	ln -s /etc/init.d/bluealsa "$pkgdir"/etc/runlevels/default/bluealsa
 }
 
 sha512sums="
