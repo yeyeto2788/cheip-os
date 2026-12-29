@@ -7,7 +7,7 @@ msgstr ""
 msgid "Version "
 msgstr "Versione "
 
-#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2363
+#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2366
 msgid "Install"
 msgstr "Installa"
 
@@ -346,7 +346,7 @@ msgstr "Nessuna città con questo nome"
 msgid "Clock"
 msgstr "Orologio"
 
-#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2312
+#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2315
 msgid "Timer"
 msgstr "Timer"
 
@@ -818,7 +818,7 @@ msgstr "Scrivi una risposta"
 msgid "Power off"
 msgstr "Spegni"
 
-#: shell/ui/main.slint:985 shell/ui/screens.slint:2363
+#: shell/ui/main.slint:985 shell/ui/screens.slint:2366
 msgid "Restart"
 msgstr "Riavvia"
 
@@ -838,7 +838,7 @@ msgstr "Riavvio"
 msgid "Powering off"
 msgstr "Spegnimento"
 
-#: shell/ui/main.slint:1033 shell/ui/screens.slint:2353 shell/ui/settings.slint:368
+#: shell/ui/main.slint:1033 shell/ui/screens.slint:2356 shell/ui/settings.slint:368
 msgid "Cheip OS "
 msgstr "Cheip OS "
 
@@ -1558,59 +1558,59 @@ msgstr "Aggiungi riquadri"
 msgid "Every tile is in use"
 msgstr "Tutti i riquadri sono già in uso"
 
-#: shell/ui/screens.slint:2299
+#: shell/ui/screens.slint:2302
 msgid "No notifications"
 msgstr "Nessuna notifica"
 
-#: shell/ui/screens.slint:2299 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
+#: shell/ui/screens.slint:2302 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
 msgid "Notifications"
 msgstr "Notifiche"
 
-#: shell/ui/screens.slint:2302 shell/ui/screens.slint:2738
+#: shell/ui/screens.slint:2305 shell/ui/screens.slint:2741
 msgid "Clear all"
 msgstr "Cancella tutto"
 
-#: shell/ui/screens.slint:2312
+#: shell/ui/screens.slint:2315
 msgid "Timer paused"
 msgstr "Timer in pausa"
 
-#: shell/ui/screens.slint:2325
+#: shell/ui/screens.slint:2328
 msgid "Stopwatch  "
 msgstr "Cronometro  "
 
-#: shell/ui/screens.slint:2330
+#: shell/ui/screens.slint:2333
 msgid "Next alarm  "
 msgstr "Prossima sveglia  "
 
-#: shell/ui/screens.slint:2363
+#: shell/ui/screens.slint:2366
 msgid "Check"
 msgstr "Controlla"
 
-#: shell/ui/screens.slint:2472 shell/ui/screens.slint:2732
+#: shell/ui/screens.slint:2475 shell/ui/screens.slint:2735
 msgid " MB"
 msgstr " MB"
 
-#: shell/ui/screens.slint:2472
+#: shell/ui/screens.slint:2475
 msgid "Killed"
 msgstr "Chiusa"
 
-#: shell/ui/screens.slint:2472
+#: shell/ui/screens.slint:2475
 msgid "Built in"
 msgstr "Di sistema"
 
-#: shell/ui/screens.slint:2668
+#: shell/ui/screens.slint:2671
 msgid "No recent apps"
 msgstr "Nessuna app recente"
 
-#: shell/ui/screens.slint:2685
+#: shell/ui/screens.slint:2688
 msgid " MB freed"
 msgstr " MB liberati"
 
-#: shell/ui/screens.slint:2685
+#: shell/ui/screens.slint:2688
 msgid " MB used"
 msgstr " MB usati"
 
-#: shell/ui/screens.slint:2732
+#: shell/ui/screens.slint:2735
 msgid "Swap "
 msgstr "Swap "
 
@@ -2347,8 +2347,8 @@ msgid "AMOLED black"
 msgstr "Nero AMOLED"
 
 #: shell/ui/settings.slint:1063
-msgid "Black everywhere, wallpaper included, with Lumia colours"
-msgstr "Nero ovunque, sfondo compreso, con i colori Lumia"
+msgid "Black everywhere, wallpaper included; the colours follow the wallpaper"
+msgstr "Nero ovunque, sfondo incluso; i colori seguono lo sfondo"
 
 #: shell/ui/settings.slint:1067
 msgid "Theme"

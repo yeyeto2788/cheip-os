@@ -7,7 +7,7 @@ msgstr ""
 msgid "Version "
 msgstr "Verzió "
 
-#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2363
+#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2366
 msgid "Install"
 msgstr "Telepítés"
 
@@ -346,7 +346,7 @@ msgstr "Nincs ilyen nevű város"
 msgid "Clock"
 msgstr "Óra"
 
-#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2312
+#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2315
 msgid "Timer"
 msgstr "Időzítő"
 
@@ -818,7 +818,7 @@ msgstr "Válasz írása"
 msgid "Power off"
 msgstr "Kikapcsolás"
 
-#: shell/ui/main.slint:985 shell/ui/screens.slint:2363
+#: shell/ui/main.slint:985 shell/ui/screens.slint:2366
 msgid "Restart"
 msgstr "Újraindítás"
 
@@ -838,7 +838,7 @@ msgstr "Újraindítás"
 msgid "Powering off"
 msgstr "Kikapcsolás"
 
-#: shell/ui/main.slint:1033 shell/ui/screens.slint:2353 shell/ui/settings.slint:368
+#: shell/ui/main.slint:1033 shell/ui/screens.slint:2356 shell/ui/settings.slint:368
 msgid "Cheip OS "
 msgstr "Cheip OS "
 
@@ -1558,59 +1558,59 @@ msgstr "Csempék hozzáadása"
 msgid "Every tile is in use"
 msgstr "Minden csempe használatban van"
 
-#: shell/ui/screens.slint:2299
+#: shell/ui/screens.slint:2302
 msgid "No notifications"
 msgstr "Nincsenek értesítések"
 
-#: shell/ui/screens.slint:2299 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
+#: shell/ui/screens.slint:2302 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
 msgid "Notifications"
 msgstr "Értesítések"
 
-#: shell/ui/screens.slint:2302 shell/ui/screens.slint:2738
+#: shell/ui/screens.slint:2305 shell/ui/screens.slint:2741
 msgid "Clear all"
 msgstr "Az összes törlése"
 
-#: shell/ui/screens.slint:2312
+#: shell/ui/screens.slint:2315
 msgid "Timer paused"
 msgstr "Időzítő szünetel"
 
-#: shell/ui/screens.slint:2325
+#: shell/ui/screens.slint:2328
 msgid "Stopwatch  "
 msgstr "Stopper  "
 
-#: shell/ui/screens.slint:2330
+#: shell/ui/screens.slint:2333
 msgid "Next alarm  "
 msgstr "Következő ébresztés  "
 
-#: shell/ui/screens.slint:2363
+#: shell/ui/screens.slint:2366
 msgid "Check"
 msgstr "Ellenőrzés"
 
-#: shell/ui/screens.slint:2472 shell/ui/screens.slint:2732
+#: shell/ui/screens.slint:2475 shell/ui/screens.slint:2735
 msgid " MB"
 msgstr " MB"
 
-#: shell/ui/screens.slint:2472
+#: shell/ui/screens.slint:2475
 msgid "Killed"
 msgstr "Leállítva"
 
-#: shell/ui/screens.slint:2472
+#: shell/ui/screens.slint:2475
 msgid "Built in"
 msgstr "Beépített"
 
-#: shell/ui/screens.slint:2668
+#: shell/ui/screens.slint:2671
 msgid "No recent apps"
 msgstr "Nincsenek legutóbbi alkalmazások"
 
-#: shell/ui/screens.slint:2685
+#: shell/ui/screens.slint:2688
 msgid " MB freed"
 msgstr " MB felszabadítva"
 
-#: shell/ui/screens.slint:2685
+#: shell/ui/screens.slint:2688
 msgid " MB used"
 msgstr " MB használatban"
 
-#: shell/ui/screens.slint:2732
+#: shell/ui/screens.slint:2735
 msgid "Swap "
 msgstr "Lapozóterület "
 
@@ -2347,8 +2347,8 @@ msgid "AMOLED black"
 msgstr "AMOLED-fekete"
 
 #: shell/ui/settings.slint:1063
-msgid "Black everywhere, wallpaper included, with Lumia colours"
-msgstr "Fekete felület és háttérkép, Lumia-színekkel"
+msgid "Black everywhere, wallpaper included; the colours follow the wallpaper"
+msgstr ""
 
 #: shell/ui/settings.slint:1067
 msgid "Theme"

@@ -7,7 +7,7 @@ msgstr ""
 msgid "Version "
 msgstr "Versão "
 
-#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2363
+#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2366
 msgid "Install"
 msgstr "Instalar"
 
@@ -346,7 +346,7 @@ msgstr "Nenhuma cidade com esse nome"
 msgid "Clock"
 msgstr "Relógio"
 
-#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2312
+#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2315
 msgid "Timer"
 msgstr "Timer"
 
@@ -818,7 +818,7 @@ msgstr "Escreva uma resposta"
 msgid "Power off"
 msgstr "Desligar"
 
-#: shell/ui/main.slint:985 shell/ui/screens.slint:2363
+#: shell/ui/main.slint:985 shell/ui/screens.slint:2366
 msgid "Restart"
 msgstr "Reiniciar"
 
@@ -838,7 +838,7 @@ msgstr "Reiniciando"
 msgid "Powering off"
 msgstr "Desligando"
 
-#: shell/ui/main.slint:1033 shell/ui/screens.slint:2353 shell/ui/settings.slint:368
+#: shell/ui/main.slint:1033 shell/ui/screens.slint:2356 shell/ui/settings.slint:368
 msgid "Cheip OS "
 msgstr "Cheip OS "
 
@@ -1558,59 +1558,59 @@ msgstr "Adicionar blocos"
 msgid "Every tile is in use"
 msgstr "Todos os blocos estão em uso"
 
-#: shell/ui/screens.slint:2299
+#: shell/ui/screens.slint:2302
 msgid "No notifications"
 msgstr "Nenhuma notificação"
 
-#: shell/ui/screens.slint:2299 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
+#: shell/ui/screens.slint:2302 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
 msgid "Notifications"
 msgstr "Notificações"
 
-#: shell/ui/screens.slint:2302 shell/ui/screens.slint:2738
+#: shell/ui/screens.slint:2305 shell/ui/screens.slint:2741
 msgid "Clear all"
 msgstr "Limpar tudo"
 
-#: shell/ui/screens.slint:2312
+#: shell/ui/screens.slint:2315
 msgid "Timer paused"
 msgstr "Timer pausado"
 
-#: shell/ui/screens.slint:2325
+#: shell/ui/screens.slint:2328
 msgid "Stopwatch  "
 msgstr "Cronômetro  "
 
-#: shell/ui/screens.slint:2330
+#: shell/ui/screens.slint:2333
 msgid "Next alarm  "
 msgstr "Próximo alarme  "
 
-#: shell/ui/screens.slint:2363
+#: shell/ui/screens.slint:2366
 msgid "Check"
 msgstr "Verificar"
 
-#: shell/ui/screens.slint:2472 shell/ui/screens.slint:2732
+#: shell/ui/screens.slint:2475 shell/ui/screens.slint:2735
 msgid " MB"
 msgstr " MB"
 
-#: shell/ui/screens.slint:2472
+#: shell/ui/screens.slint:2475
 msgid "Killed"
 msgstr "Encerrado"
 
-#: shell/ui/screens.slint:2472
+#: shell/ui/screens.slint:2475
 msgid "Built in"
 msgstr "Integrado"
 
-#: shell/ui/screens.slint:2668
+#: shell/ui/screens.slint:2671
 msgid "No recent apps"
 msgstr "Nenhum app recente"
 
-#: shell/ui/screens.slint:2685
+#: shell/ui/screens.slint:2688
 msgid " MB freed"
 msgstr " MB liberados"
 
-#: shell/ui/screens.slint:2685
+#: shell/ui/screens.slint:2688
 msgid " MB used"
 msgstr " MB usados"
 
-#: shell/ui/screens.slint:2732
+#: shell/ui/screens.slint:2735
 msgid "Swap "
 msgstr "Swap "
 
@@ -2347,8 +2347,8 @@ msgid "AMOLED black"
 msgstr "Preto AMOLED"
 
 #: shell/ui/settings.slint:1063
-msgid "Black everywhere, wallpaper included, with Lumia colours"
-msgstr "Preto em tudo, plano de fundo incluído, com cores Lumia"
+msgid "Black everywhere, wallpaper included; the colours follow the wallpaper"
+msgstr ""
 
 #: shell/ui/settings.slint:1067
 msgid "Theme"
