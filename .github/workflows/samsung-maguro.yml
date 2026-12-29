@@ -57,6 +57,8 @@ jobs:
           # software renderer.  Skia is not needed, and its objects carry
           # VFPv4 instructions (vfma) that crash on the Cortex-A9.
           CHEIP_FEATURES: device
+          # OMAP4460 is a Cortex-A9: see scripts/cross-env.sh
+          CHEIP_CPU: cortex-a9
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
         run: sh scripts/cross-shell.sh sysroot cheip-shell-armv7 strip

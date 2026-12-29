@@ -1350,7 +1350,7 @@ pub fn wifi_connect(ssid: &str, password: &str) -> Result<(), String> {
     }
     let file = format!("/etc/NetworkManager/system-connections/cheip-{uuid}.nmconnection");
     let body = format!(
-        "[connection]\nid={}\nuuid={uuid}\ntype=wifi\nautoconnect=true\n\n[wifi]\nmode=infrastructure\nssid={bytes}\npowersave=2\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={psk}\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n",
+        "[connection]\nid={}\nuuid={uuid}\ntype=wifi\nautoconnect=true\n\n[wifi]\nmode=infrastructure\nssid={bytes}\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={psk}\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n",
         ssid.replace(['\n', '\r'], " ")
     );
     {

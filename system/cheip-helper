@@ -198,7 +198,7 @@ case "${1:-}" in
 		umask 0177
 		{
 			printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n\n' "$(printf '%s' "$SSID" | tr '\r\n' '  ')" "$UUID"
-			printf '[wifi]\nmode=infrastructure\nssid=%s\npowersave=2\n\n' "$BYTES"
+			printf '[wifi]\nmode=infrastructure\nssid=%s\n\n' "$BYTES"
 			printf '[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n' "$PSK"
 			printf '[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
 		} > "$FILE"
