@@ -1650,6 +1650,11 @@ pub fn asound_mark(bt: Option<&str>) -> String {
     }
 }
 
+/// The sound goes to Bluetooth headphones
+pub fn bt_route() -> bool {
+    fs::read_to_string(ASOUND_CONF).is_ok_and(|c| c.starts_with("# Cheip OS: sound goes to Bluetooth"))
+}
+
 /// ALSA "default" for every app: the Bluetooth headphones when connected
 /// (bluealsa), otherwise the sound card
 pub fn audio_route() {

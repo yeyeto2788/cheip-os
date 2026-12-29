@@ -711,6 +711,11 @@ pub fn play_system(sound: crate::feedback::Sound, v: f32) {
     // on. A ringtone or an alarm still gets its own level
     use crate::feedback::Sound::{Charge, Lock, Unlock, Unplug};
     let music = || ui_handle().is_some_and(|ui| media_active(&ui) || ui.global::<Files>().get_playing());
+    // Bluetooth headphones take one stream at a time: the lock sound stopped
+    // the music for good when the screen went off
+    if !matches!(sound, crate::feedback::Sound::Ring(_) | crate::feedback::Sound::Alarm(_)) && music() && sys::bt_route() {
+        return;
+    }
     let v = if hw > 0.001 && matches!(sound, Lock | Unlock | Charge | Unplug) && music() { v.min(hw) } else { v };
     if v > hw {
         hw = v;
