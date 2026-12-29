@@ -892,6 +892,13 @@ for dev in sorted(glob.glob("/dev/i2c-*")):
         print(dev, "no", e); continue
     found = []
     for a in range(0x08, 0x78):
+        # Never force a transfer to an address that already has a kernel
+        # driver: I2C_SLAVE_FORCE bypasses the address claim, and a stray
+        # read to the mms114 touchscreen (2-0048) left it dead on the bus
+        # with its interrupt line asserted.
+        bus = dev.rsplit("-", 1)[1]
+        if os.path.exists("/sys/bus/i2c/devices/%s-%04x" % (bus, a)):
+            continue
         try:
             fcntl.ioctl(fd, 0x0706, a); os.read(fd, 1); found.append(hex(a))
         except OSError:
