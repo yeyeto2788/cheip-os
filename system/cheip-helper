@@ -853,6 +853,8 @@ case "${1:-}" in
 			*) echo "uso: audio-route phone|MAC" >&2; exit 2 ;;
 		esac
 		chmod 644 /etc/asound.conf.new && mv /etc/asound.conf.new /etc/asound.conf
+		# Programs already running re-read /etc/asound.conf only when this changes
+		touch /usr/share/alsa/alsa.conf
 		;;
 	devname)
 		# The device's name (Settings > About): what Bluetooth and the network
