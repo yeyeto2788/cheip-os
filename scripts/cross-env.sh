@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shared by cross-shell.sh and cross-app.sh: compiler wrappers and cargo
-# variables for one target, picked by CHEIP_ARCH (armv7, the default, or
-# aarch64). Sourced with SYSROOT set; sets RTARGET (the Rust target).
+# variables for one target, picked by CHEIP_ARCH (armv7, the default,
+# aarch64 or x86). Sourced with SYSROOT set; sets RTARGET (the Rust target).
 #
 # armv7:   Lumia 735 (Cortex-A7) and Galaxy Nexus (OMAP4460, Cortex-A9).
 #          Built for the Cortex-A9: the A7 runs its code, while a
@@ -26,7 +26,13 @@ case "$CHEIP_ARCH" in
 		CPUFLAGS="-mcpu=cortex-a53"
 		RUSTCPU="-C target-cpu=cortex-a53"
 		;;
-	*) echo "CHEIP_ARCH must be armv7 or aarch64, not $CHEIP_ARCH" >&2; exit 1 ;;
+	x86)
+		T=i586-alpine-linux-musl
+		RTARGET=i686-unknown-linux-musl
+		CPUFLAGS="-march=bonnell -mtune=bonnell"
+		RUSTCPU="-C target-cpu=bonnell"
+		;;
+	*) echo "CHEIP_ARCH must be armv7, aarch64 or x86, not $CHEIP_ARCH" >&2; exit 1 ;;
 esac
 
 # Our triple wins: cc-rs adds --target=<rust triple>, which clang can't
