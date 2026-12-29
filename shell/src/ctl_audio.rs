@@ -220,6 +220,13 @@ fn tick(ui: &AppWindow) {
     match ev {
         Event::Eos => next(ui, 1),
         Event::Error(e) => {
+            // a pipeline that failed does not resume: closed, so Play starts
+            // it again (headphones switched off left the button dead)
+            PLAYER.with(|p| {
+                if let Some(p) = p.borrow_mut().as_mut() {
+                    p.stop();
+                }
+            });
             a.set_playing(false);
             a.set_buffering(false);
             controller::toast(ui, &format!("Playback stopped: {}", e.chars().take(60).collect::<String>()));
