@@ -246,59 +246,63 @@ msgstr ""
 msgid "Starting camera…"
 msgstr ""
 
-#: shell/ui/audio.slint:42 apps/novagram/ui/app.slint:1313 apps/novagram/ui/app.slint:1391
+#: shell/ui/audio.slint:32 shell/ui/phone.slint:405
+msgid "Favorite"
+msgstr ""
+
+#: shell/ui/audio.slint:53 apps/novagram/ui/app.slint:1313 apps/novagram/ui/app.slint:1391
 msgid "Connecting…"
 msgstr ""
 
-#: shell/ui/audio.slint:100
+#: shell/ui/audio.slint:111
 msgid "LIVE"
 msgstr ""
 
-#: shell/ui/audio.slint:123 shell/ui/screens.slint:754 shell/src/calendar.rs
+#: shell/ui/audio.slint:134 shell/ui/screens.slint:754 shell/src/calendar.rs
 msgid "Music"
 msgstr ""
 
-#: shell/ui/audio.slint:125
+#: shell/ui/audio.slint:136
 msgid "Looking for your songs…"
 msgstr ""
 
-#: shell/ui/audio.slint:131
+#: shell/ui/audio.slint:142
 msgid "Shuffle"
 msgstr ""
 
-#: shell/ui/audio.slint:157
+#: shell/ui/audio.slint:168
 msgid "Your music lives here"
 msgstr ""
 
-#: shell/ui/audio.slint:158
+#: shell/ui/audio.slint:169
 msgid "Put songs in the Music folder: from a computer over the cable, or download them."
 msgstr ""
 
-#: shell/ui/audio.slint:165
+#: shell/ui/audio.slint:176
 msgid "Look again"
 msgstr ""
 
-#: shell/ui/audio.slint:199 shell/ui/audio.slint:203
+#: shell/ui/audio.slint:210 shell/ui/audio.slint:214
 msgid "Radio"
 msgstr ""
 
-#: shell/ui/audio.slint:199 shell/src/controller.rs:154
+#: shell/ui/audio.slint:210 shell/src/controller.rs:154
 msgid "Radio & Podcasts"
 msgstr ""
 
-#: shell/ui/audio.slint:204 shell/ui/audio.slint:207
+#: shell/ui/audio.slint:215 shell/ui/audio.slint:218
 msgid "Podcasts"
 msgstr ""
 
-#: shell/ui/audio.slint:206
+#: shell/ui/audio.slint:217
 msgid "Radio stations"
 msgstr ""
 
-#: shell/ui/audio.slint:210
+#: shell/ui/audio.slint:221
 msgid "Search stations"
 msgstr ""
 
-#: shell/ui/audio.slint:210
+#: shell/ui/audio.slint:221
 msgid "Search podcasts"
 msgstr ""
 
@@ -398,11 +402,11 @@ msgstr ""
 msgid "Mobile"
 msgstr ""
 
-#: shell/ui/data.slint:1027 shell/ui/files.slint:142 apps/code/ui/app.slint:282
+#: shell/ui/data.slint:1030 shell/ui/files.slint:142 apps/code/ui/app.slint:282
 msgid "Files"
 msgstr ""
 
-#: shell/ui/data.slint:1191 shell/ui/settings.slint:474 shell/ui/webchrome.slint:277
+#: shell/ui/data.slint:1194 shell/ui/settings.slint:474 shell/ui/webchrome.slint:277
 msgid "Settings"
 msgstr ""
 
@@ -1040,10 +1044,6 @@ msgstr ""
 
 #: shell/ui/phone.slint:395
 msgid "Not in your contacts"
-msgstr ""
-
-#: shell/ui/phone.slint:405
-msgid "Favorite"
 msgstr ""
 
 #: shell/ui/phone.slint:408
@@ -4418,19 +4418,19 @@ msgstr ""
 msgid "Updating with Cheip OS"
 msgstr ""
 
-#: shell/src/ctl_audio.rs:436
+#: shell/src/ctl_audio.rs:481
 msgid "No stations found. Check the connection"
 msgstr ""
 
-#: shell/src/ctl_audio.rs:501
+#: shell/src/ctl_audio.rs:553
 msgid "No podcasts found. Check the connection"
 msgstr ""
 
-#: shell/src/ctl_audio.rs:546
+#: shell/src/ctl_audio.rs:598
 msgid "This podcast has no episodes to play"
 msgstr ""
 
-#: shell/src/ctl_audio.rs:137
+#: shell/src/ctl_audio.rs:177
 msgid "Can't play this. The sound system is not ready"
 msgstr ""
 
